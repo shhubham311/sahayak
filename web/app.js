@@ -36,6 +36,20 @@
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const supportsSpeech = Boolean(SpeechRecognition && window.speechSynthesis);
+  // Chrome only grants mic / Web Speech in a secure context.  localhost is
+  // normally fine, but a LAN IP over plain HTTP is not.
+  const secureContext = window.isSecureContext !== false;
+  const micHint = () => t(
+    "mic_https_hint",
+    "Mic needs HTTPS. Open https://localhost:3000, allow the mic, or type here.",
+  );
+  const focusText = () => {
+    const input = $("textInput");
+    if (input) {
+      input.focus();
+      input.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  };
 
   function t(key, fallback = "") {
     return state.strings[key] || fallback || key;
@@ -436,9 +450,16 @@
   }
 
   function setupRecognition() {
-    if (!SpeechRecognition) {
+    if (!supportsSpeech) {
       $("micBtn").disabled = true;
       $("micText").textContent = t("mic_unsupported", "Mic unavailable — type instead");
+      return;
+    }
+    if (!secureContext) {
+      $("micBtn").disabled = true;
+      $("micText").textContent = micHint();
+      showBanner(micHint(), "error", { label: t("type_instead", "Type instead"), run: focusText });
+      focusText();
       return;
     }
     const rec = new SpeechRecognition();
@@ -497,11 +518,16 @@
     };
 
     rec.onerror = (event) => {
+      const retry = { label: t("type_instead", "Type instead"), run: focusText };
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        showBanner(t("mic_denied", "Microphone permission denied. Please type instead."), "error");
+        showBanner(`${t("mic_denied", "Microphone permission denied.")} ${micHint()}`, "error", retry);
       } else if (event.error === "audio-capture") {
-        showBanner(t("camera_denied", "Audio input unavailable. Please type instead."), "error");
+        showBanner(`${t("camera_denied", "Audio input unavailable.")} ${micHint()}`, "error", retry);
+      } else if (event.error === "network") {
+        showBanner(t("mic_network_hint", "Speech service unreachable. Check the connection or type here."), "error", retry);
       }
+      resetRecognition();
+      focusText();
     };
 
     rec.onend = () => {
@@ -542,7 +568,12 @@
       state.rec.start();
       updateMic(true);
     } catch (error) {
-      showBanner(t("mic_denied", "Mic could not start. Please type instead."), "error");
+      showBanner(`${t("mic_denied", "Mic could not start.")} ${micHint()}`, "error", {
+        label: t("type_instead", "Type instead"),
+        run: focusText,
+      });
+      resetRecognition();
+      focusText();
     }
   }
 

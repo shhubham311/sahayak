@@ -1,0 +1,14 @@
+# Opt-in HTTPS overlay for browsers that block the microphone on plain HTTP.
+#
+#   .venv/bin/python tools/make_cert.py
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up --build
+#   # open https://localhost:3000 and accept the local certificate
+#
+services:
+  sahayak:
+    environment:
+      HTTPS_ENABLED: "true"
+      TLS_CERT_FILE: /app/certs/localhost-cert.pem
+      TLS_KEY_FILE: /app/certs/localhost-key.pem
+    volumes:
+      - ./certs:/app/certs:ro

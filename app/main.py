@@ -303,10 +303,33 @@ app.mount("/static", StaticFiles(directory=web_dir), name="static")
 if __name__ == "__main__":
     import uvicorn
 
+    ssl_certfile = ssl_keyfile = None
+    if settings.https_enabled:
+        cert = (
+            Path(settings.tls_cert_file)
+            if settings.tls_cert_file
+            else settings.base_dir / "certs" / "localhost-cert.pem"
+        )
+        key = (
+            Path(settings.tls_key_file)
+            if settings.tls_key_file
+            else settings.base_dir / "certs" / "localhost-key.pem"
+        )
+        if not cert.exists() or not key.exists():
+            from tools.make_cert import generate
+
+            cert, key = generate()
+        ssl_certfile, ssl_keyfile = str(cert), str(key)
+        logging.getLogger("uvicorn").info(
+            "HTTPS enabled — open https://localhost:3000 (accept the local certificate)"
+        )
+
     uvicorn.run(
         "app.main:app",
         host="0.0.0.0",
         port=3000,
         workers=1,
         log_level=settings.log_level.lower(),
+        ssl_certfile=ssl_certfile,
+        ssl_keyfile=ssl_keyfile,
     )

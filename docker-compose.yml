@@ -7,6 +7,9 @@ services:
     restart: unless-stopped
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      HTTPS_ENABLED: ${HTTPS_ENABLED:-false}
+      TLS_CERT_FILE: ${TLS_CERT_FILE:-}
+      TLS_KEY_FILE: ${TLS_KEY_FILE:-}
       SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-1800}
       MAX_SESSIONS: ${MAX_SESSIONS:-3000}
       MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-6291456}

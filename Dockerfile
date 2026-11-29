@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # fallback useful without host setup.  Hindi traineddata is included when the
 # distro provides it; English remains the minimum requirement.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends tesseract-ocr \
+    && apt-get install -y --no-install-recommends tesseract-ocr openssl \
     && (apt-get install -y --no-install-recommends tesseract-ocr-hin || true) \
     && rm -rf /var/lib/apt/lists/*
 

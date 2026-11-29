@@ -81,6 +81,13 @@ class Settings:
     catalog_feed_timeout_seconds: float = _float("CATALOG_FEED_TIMEOUT_SECONDS", 5.0)
     catalog_feed_max_bytes: int = _int("CATALOG_FEED_MAX_BYTES", 512 * 1024)
 
+    # Browser microphone / Web Speech needs a secure context.  Plain HTTP on
+    # localhost usually works, but HTTPS is the reliable option when Chrome
+    # blocks speech recognition or the app is reached on a LAN address.
+    https_enabled: bool = _bool("HTTPS_ENABLED", False)
+    tls_cert_file: str = os.getenv("TLS_CERT_FILE", "")
+    tls_key_file: str = os.getenv("TLS_KEY_FILE", "")
+
     @property
     def llm_configured(self) -> bool:
         return bool(self.llm_api_key) and not self.disable_llm

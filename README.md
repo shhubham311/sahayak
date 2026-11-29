@@ -29,6 +29,31 @@ docker compose up --build
 
 Open **http://localhost:3000**. The container includes Tesseract, but the app works without it (it falls back to the reviewed form guide).
 
+### Chrome blocks the microphone — use HTTPS
+
+Browsers only expose the microphone and Web Speech recognition in a **secure context**. `http://localhost` normally qualifies, but Chrome can still block speech recognition on port 3000 depending on flags, profiles or how you reach the app (e.g. a LAN IP). Use a locally generated certificate:
+
+```bash
+# 1. create a localhost certificate (valid 365 days, no keys or accounts)
+.venv/bin/python tools/make_cert.py
+
+# 2a. local Python
+HTTPS_ENABLED=true .venv/bin/python -m app.main
+
+# 2b. or Docker Compose (overlay supplies the cert volume)
+docker compose -f docker-compose.yml -f docker-compose.https.yml up --build
+```
+
+Now open **https://localhost:3000**. Chrome will warn about a self-signed certificate — choose **Advanced → Proceed to localhost (unsafe)**. Then click the mic and **Allow** when prompted. Nothing leaves your machine except the browser's own speech service request.
+
+Quick checks if it still fails:
+
+- Use `localhost`, not a LAN IP, or put the LAN IP in the certificate SAN and regenerate.
+- Click the 🔒/🎤 icon in the address bar and set Microphone to **Allow**.
+- Remove any Chrome flag/policy forcing insecure origins; `--unsafely-treat-insecure-origin-as-secure=http://localhost:3000` is only a temporary demo workaround.
+- Chrome's Web Speech service needs internet access; if it returns `network`, use the text box (always available) or configure Sarvam STT.
+- If the mic is unavailable at all, the app shows a clear banner and focuses the text input so the demo can continue.
+
 ### Run tests
 
 ```bash
@@ -66,6 +91,7 @@ app/scan.py           PIL blur/glare/dark/crop checks + optional Tesseract OCR
 app/sessions.py       TTL/LRU in-memory sessions; no disk writes
 app/data/             12 schemes, 19 form fields, 5 language packs, catalog
 tools/make_assets.py  Regenerates icons, sample form and pitch deck PDF
+tools/make_cert.py    Generates a localhost TLS certificate for mic access
 tools/make_demo_video.py  Regenerates the silent demo explainer MP4
 docs/                 Pitch deck PDF, demo script, sample feed
 ```
