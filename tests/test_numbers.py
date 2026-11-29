@@ -6,6 +6,7 @@ import pytest
 
 from app.numbers import (
     DIGIT_WORDS,
+    amount_to_speech,
     digits_valid,
     extract_digits,
     format_percent,
@@ -13,6 +14,7 @@ from app.numbers import (
     is_affirmative_words,
     mask_number,
     normalize_digits,
+    number_to_words,
     parse_all_numbers,
     parse_float,
     parse_number,
@@ -149,3 +151,25 @@ def test_small_number_helpers():
     assert is_affirmative_words(["haan"])
     assert not is_affirmative_words(["nahi"])
     assert DIGIT_WORDS["nau"] == 9
+
+
+@pytest.mark.parametrize(
+    ("value", "lang", "expected"),
+    [
+        (38, "hi", "अड़तीस"),
+        (436, "hi", "चार सौ छत्तीस"),
+        (200000, "hi", "दो लाख"),
+        (3000, "hi", "तीन हज़ार"),
+        (15000, "hi", "पंद्रह हज़ार"),
+        (500000, "en", "five lakh"),
+    ],
+)
+def test_number_to_words_uses_native_script(value, lang, expected):
+    assert number_to_words(value, lang) == expected
+
+
+def test_amount_to_speech_stays_in_one_script():
+    spoken = amount_to_speech("₹2,00,000 तक दुर्घटना बीमा", "hi")
+    assert spoken == "दो लाख रुपये तक दुर्घटना बीमा"
+    assert "lakh" not in spoken and "rupaye" not in spoken
+    assert amount_to_speech("₹5,00,000 every year", "en") == "five lakh rupees every year"

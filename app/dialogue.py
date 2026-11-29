@@ -32,7 +32,7 @@ from .nlu import (
     parse_text,
     parse_yes_no,
 )
-from .numbers import mask_number, parse_number, speak_digits
+from .numbers import amount_to_speech, mask_number, number_to_words, parse_number, speak_digits
 from .rules import Match, demo_profile, match_schemes
 from .scan import ScanVerdict
 from .sessions import Session, SessionStore
@@ -1014,7 +1014,8 @@ class DialogueEngine:
                     return None, "", "", "field_invalid_age", {}
                 return None, "", "", "field_invalid_number", {"example": self._field_example(field)}
             display = str(int(value)) if field_type == "number" else str(value)
-            return display, display, display, None, {}
+            spoken = display if field_type == "decimal" else number_to_words(int(value), lang)
+            return display, display, spoken, None, {}
 
         if field_type == "digits":
             length = field.get("length")
@@ -1558,7 +1559,10 @@ class DialogueEngine:
         reason = " ".join(view["reasons"]) or self._t(session, "reason_default")
         template = "scheme_explain" if view["status"] == "eligible" else "scheme_explain_maybe"
         say = self._t(session, template, name=view["name"], benefit=view["benefit"], reason=reason)
-        speech_benefit = self.content.loc(scheme["benefit_speech"], session.lang)
+        # Keep the spoken text in one script.  The bundled benefit_speech
+        # values are romanised and make native TTS voices garble Hindi; expand
+        # the localized amount into words instead.
+        speech_benefit = amount_to_speech(view["benefit"], session.lang)
         speech = self._t(session, template, name=view["name"], benefit=speech_benefit, reason=reason)
         return say, speech
 

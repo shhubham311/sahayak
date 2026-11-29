@@ -380,5 +380,77 @@ def format_percent(value: float) -> str:
     return f"{round(value * 100)}%"
 
 
+# ---------------------------------------------------------------------------
+# Spoken output
+# ---------------------------------------------------------------------------
+# TTS voices need one script per utterance.  Mixing Devanagari prose with
+# romanised number words ("do lakh rupaye") makes Hindi voices read gibberish,
+# so amounts are expanded into words in the language's own script instead.
+_NATIVE_WORDS: dict[str, dict[int, str]] = {
+    "hi": {value: native for value, _latin, native in _HINDI},
+    "mr": {value: native for value, _latin, native in _MARATHI},
+    "bn": {value: native for value, _latin, native in _BENGALI},
+    "ta": {value: native for value, _latin, native in _TAMIL},
+    "te": {value: native for value, _latin, native in _TELUGU},
+    "en": {value: latin for value, latin, _native in _ENGLISH},
+}
+
+_UNITS: dict[str, dict[str, str]] = {
+    "en": {"hundred": "hundred", "thousand": "thousand", "lakh": "lakh", "crore": "crore", "rupee": "rupees"},
+    "hi": {"hundred": "सौ", "thousand": "हज़ार", "lakh": "लाख", "crore": "करोड़", "rupee": "रुपये"},
+    "mr": {"hundred": "शंभर", "thousand": "हजार", "lakh": "लाख", "crore": "कोटी", "rupee": "रुपये"},
+    "bn": {"hundred": "শত", "thousand": "হাজার", "lakh": "লাখ", "crore": "কোটি", "rupee": "টাকা"},
+    "ta": {"hundred": "நூறு", "thousand": "ஆயிரம்", "lakh": "லட்சம்", "crore": "கோடி", "rupee": "ரூபாய்"},
+    "te": {"hundred": "వంద", "thousand": "వేయి", "lakh": "లక్ష", "crore": "కోటి", "rupee": "రూపాయలు"},
+}
+
+_AMOUNT_RE = re.compile(r"₹\s*([\d,]+(?:\.\d+)?)")
+
+
+def _under_hundred(value: int, lang: str) -> str:
+    words = _NATIVE_WORDS.get(lang, _NATIVE_WORDS["en"])
+    if value in words:
+        return words[value]
+    tens, ones = (value // 10) * 10, value % 10
+    if tens in words and ones in words:
+        return f"{words[tens]} {words[ones]}"
+    return str(value)
+
+
+def number_to_words(value: int | float, lang: str = "hi") -> str:
+    """Render a number as words in the language's own script (Indian scale)."""
+    try:
+        number = int(round(float(value)))
+    except (TypeError, ValueError):
+        return str(value)
+    lang = lang if lang in _NATIVE_WORDS else "en"
+    units = _UNITS[lang]
+    if number < 100:
+        return _under_hundred(number, lang)
+    for size, unit in ((10_000_000, "crore"), (100_000, "lakh"), (1_000, "thousand")):
+        if number >= size:
+            count, rest = divmod(number, size)
+            head = f"{_under_hundred(count, lang)} {units[unit]}"
+            return f"{head} {number_to_words(rest, lang)}".strip() if rest else head
+    count, rest = divmod(number, 100)
+    head = f"{_under_hundred(count, lang)} {units['hundred']}"
+    return f"{head} {number_to_words(rest, lang)}".strip() if rest else head
+
+
+def amount_to_speech(text: str, lang: str = "hi") -> str:
+    """Expand ₹ amounts in localized text so TTS gets a single, clean script."""
+    lang = lang if lang in _UNITS else "hi"
+    currency = _UNITS[lang]["rupee"]
+
+    def replace(match: re.Match[str]) -> str:
+        raw = match.group(1).replace(",", "")
+        number = float(raw) if "." in raw else int(raw)
+        if number == int(number):
+            number = int(number)
+        return f"{number_to_words(number, lang)} {currency}"
+
+    return _AMOUNT_RE.sub(replace, text or "")
+
+
 def is_affirmative_words(words: Iterable[str]) -> bool:
     return any(word in {"yes", "haan", "han", "ha", "ho", "hoy", "aam", "avunu"} for word in words)
