@@ -28,6 +28,7 @@
     silenceTimer: null,
     stuckTimer: null,
     rec: null,
+    micUnavailable: false,
     stream: null,
     keypadValue: "",
     keypadField: null,
@@ -102,11 +103,17 @@
       }
       return await response.json();
     } catch (error) {
-      const offline = t("network_offline", "Network unavailable — showing saved information.");
-      showBanner(`${offline} (${error.message})`, "error", {
-        label: t("retry", "Retry"),
-        run: () => window.location.reload(),
-      });
+      const message = String((error && error.message) || error);
+      // A stale/deleted session is not a network failure.  send() recovers it
+      // by creating a fresh session; do not show a misleading offline banner.
+      const clientError = /^(http_4\d\d|session_expired_or_deleted|invalid_session_id)$/.test(message);
+      if (!clientError) {
+        const offline = t("network_offline", "Network unavailable — showing saved information.");
+        showBanner(`${offline} (${message})`, "error", {
+          label: t("retry", "Retry"),
+          run: () => window.location.reload(),
+        });
+      }
       throw error;
     }
   }
@@ -159,18 +166,37 @@
     return data.turn;
   }
 
-  async function send(payload) {
+  async function send(payload, retry = true) {
     if (!state.sid) {
       await createSession();
       if (!state.sid) return null;
     }
-    const data = await api(`/api/sessions/${encodeURIComponent(state.sid)}/turn`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    render(data);
-    if (data.deleted || data.ended) state.sid = null;
-    return data;
+    try {
+      const data = await api(`/api/sessions/${encodeURIComponent(state.sid)}/turn`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      render(data);
+      if (data.deleted || data.ended) state.sid = null;
+      return data;
+    } catch (error) {
+      const message = String((error && error.message) || error);
+      // The backend keeps sessions in memory.  After a restart or expiry the
+      // browser's id is gone, so start a new session and replay the answer.
+      if (retry && /http_404|session_expired_or_deleted|invalid_session_id/.test(message)) {
+        state.sid = null;
+        await createSession();
+        return send(payload, false);
+      }
+      // Recovery failed (or a genuine 4xx): never swallow the error silently.
+      if (/^(http_4\d\d|session_expired_or_deleted|invalid_session_id)$/.test(message)) {
+        showBanner(`${t("send_failed", "Your answer was not sent. Please try again.")} (${message})`, "error", {
+          label: t("retry", "Retry"),
+          run: () => send(payload).catch(() => {}),
+        });
+      }
+      throw error;
+    }
   }
 
   const sendSay = (text) => send({ text, input_type: "text", confidence: 1 });
@@ -524,7 +550,11 @@
       } else if (event.error === "audio-capture") {
         showBanner(`${t("camera_denied", "Audio input unavailable.")} ${micHint()}`, "error", retry);
       } else if (event.error === "network") {
-        showBanner(t("mic_network_hint", "Speech service unreachable. Check the connection or type here."), "error", retry);
+        // Chrome's Web Speech recognition runs in the cloud.  When it cannot
+        // reach that service there is no local STT fallback, so route the
+        // speaker to the text box instead of leaving a dead mic button.
+        state.micUnavailable = true;
+        showBanner(t("mic_network_hint", "Could not reach the voice service. Check the network or type here."), "error", retry);
       }
       resetRecognition();
       focusText();
@@ -557,6 +587,17 @@
   function startListening() {
     if (!state.rec) return;
     stopSpeaking();
+    if (state.micUnavailable) {
+      showBanner(t("mic_network_hint", "Could not reach the voice service. Check the network or type here."), "error", {
+        label: t("retry", "Retry"),
+        run: () => {
+          state.micUnavailable = false;
+          startListening();
+        },
+      });
+      focusText();
+      return;
+    }
     if (state.listening) {
       finishListening();
       return;

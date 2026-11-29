@@ -1,4 +1,4 @@
-const CACHE = "sahayak-shell-v3";
+const CACHE = "sahayak-shell-v4";
 const SHELL = [
   "/",
   "/static/styles.css",
