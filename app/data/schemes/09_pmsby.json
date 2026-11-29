@@ -1,0 +1,48 @@
+{
+  "id": "pmsby",
+  "priority": 50,
+  "icon": "shield",
+  "category": "insurance",
+  "form_id": "generic",
+  "official_url": "https://www.jansuraksha.gov.in",
+  "amount": "₹2,00,000",
+  "name": {
+    "hi": "पीएम सुरक्षा बीमा",
+    "mr": "पीएम सुरक्षा विमा",
+    "bn": "পিএম সুরক্ষা বিমা",
+    "ta": "பிஎம் சுரக்ஷா பீமா",
+    "te": "పీఎం సురక్ష బీమా"
+  },
+  "benefit": {
+    "hi": "₹2,00,000 का दुर्घटना बीमा, साल में ₹20",
+    "mr": "₹2,00,000 अपघात विमा, वर्षाला ₹20",
+    "bn": "₹2,00,000 দুর্ঘটনা বিমা, বছরে ₹20",
+    "ta": "₹2,00,000 விபத்து காப்பீடு, ஆண்டுக்கு ₹20",
+    "te": "₹2,00,000 ప్రమాద బీమా, సంవత్సరానికి ₹20"
+  },
+  "benefit_speech": {
+    "hi": "do lakh rupaye ka durghatna bima, saal mein bees rupaye",
+    "mr": "don lakh rupaye apghat vima, varshala vees rupaye",
+    "bn": "dui lakh taka durghotona bima, bochore bish taka",
+    "ta": "rendu lakh rupai vippattu kappeedu, aandukku irupathu rupai",
+    "te": "rendu lakshala rupayala pramaada beema, samvatsaraniki iravai rupayalu"
+  },
+  "where_key": "bank",
+  "docs": ["aadhaar", "bank_passbook"],
+  "requires": ["aadhaar", "bank"],
+  "eligibility": [
+    {
+      "field": "age",
+      "op": "between",
+      "value": [18, 70],
+      "reason": "age_18_70"
+    },
+    {
+      "field": "has_bank",
+      "op": "eq",
+      "value": true,
+      "reason": "bank"
+    }
+  ],
+  "bonus": []
+}

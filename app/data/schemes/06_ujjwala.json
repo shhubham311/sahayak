@@ -1,0 +1,78 @@
+{
+  "id": "ujjwala",
+  "priority": 70,
+  "icon": "flame",
+  "category": "women",
+  "form_id": "ujjwala",
+  "official_url": "https://www.pmuy.gov.in",
+  "amount": "₹0",
+  "name": {
+    "hi": "उज्ज्वला योजना",
+    "mr": "उज्ज्वला योजना",
+    "bn": "উজ্জ্বলা যোজনা",
+    "ta": "உஜ்ஜ்வலா திட்டம்",
+    "te": "ఉజ్జ్వల పథకం"
+  },
+  "benefit": {
+    "hi": "मुफ्त LPG कनेक्शन और गैस पर सब्सिडी",
+    "mr": "मोफत LPG कनेक्शन आणि गॅसवर सबसिडी",
+    "bn": "বিনামূল্যে LPG সংযোগ এবং গ্যাসে ভর্তুকি",
+    "ta": "இலவச LPG இணைப்பு மற்றும் கேஸ் மானியம்",
+    "te": "ఉచిత LPG కనెక్షన్ మరియు గ్యాస్ సబ్సిడీ"
+  },
+  "benefit_speech": {
+    "hi": "muft gas connection aur gas par subsidy",
+    "mr": "mofat gas connection aani gas var subsidy",
+    "bn": "binamulye gas connection ebong gas e bhortuki",
+    "ta": "ilavasa gas inaippu matrum gas maaniyam",
+    "te": "uchita gas connection mariyu gas subsidy"
+  },
+  "where_key": "lpg_distributor",
+  "docs": [
+    "aadhaar",
+    "ration_card",
+    "bank_passbook",
+    "photo"
+  ],
+  "requires": [
+    "aadhaar",
+    "bank",
+    "ration"
+  ],
+  "eligibility": [
+    {
+      "field": "gender",
+      "op": "eq",
+      "value": "female",
+      "reason": "female"
+    },
+    {
+      "field": "age",
+      "op": "gte",
+      "value": 18,
+      "reason": "age_18_plus"
+    },
+    {
+      "field": "income",
+      "op": "lte",
+      "value": 15000,
+      "reason": "low_income_15k"
+    },
+    {
+      "field": "has_ration",
+      "op": "eq",
+      "value": true,
+      "reason": "ration"
+    }
+  ],
+  "bonus": [
+    {
+      "if": {
+        "field": "gender",
+        "op": "eq",
+        "value": "female"
+      },
+      "points": 8
+    }
+  ]
+}

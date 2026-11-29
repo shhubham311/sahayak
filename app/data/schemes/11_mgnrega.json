@@ -1,0 +1,71 @@
+{
+  "id": "mgnrega",
+  "priority": 60,
+  "icon": "shovel",
+  "category": "work",
+  "form_id": "generic",
+  "official_url": "https://nrega.nic.in",
+  "amount": "100",
+  "name": {
+    "hi": "मनरेगा",
+    "mr": "मनरेगा",
+    "bn": "মনরেগা",
+    "ta": "மன்ரேகா",
+    "te": "మనరేగా"
+  },
+  "benefit": {
+    "hi": "साल में 100 दिन का काम और मज़दूरी",
+    "mr": "वर्षात 100 दिवसांचे काम आणि मजुरी",
+    "bn": "বছরে 100 দিনের কাজ এবং মজুরি",
+    "ta": "ஆண்டுக்கு 100 நாள் வேலை மற்றும் கூலி",
+    "te": "సంవత్సరానికి 100 రోజుల పని మరియు కూలీ"
+  },
+  "benefit_speech": {
+    "hi": "saal mein sau din ka kaam aur mazdoori",
+    "mr": "varshat shambhar divasanche kaam aani majuri",
+    "bn": "bochore ek sho diner kaj ebong mojuri",
+    "ta": "aandukku nooru naal velai matrum kooli",
+    "te": "samvatsaraniki vandala rojula pani mariyu kooli"
+  },
+  "where_key": "gram_panchayat",
+  "docs": [
+    "aadhaar",
+    "bank_passbook",
+    "photo"
+  ],
+  "requires": [
+    "aadhaar",
+    "bank"
+  ],
+  "eligibility": [
+    {
+      "field": "age",
+      "op": "gte",
+      "value": 18,
+      "reason": "age_18_plus"
+    },
+    {
+      "field": "work_type",
+      "op": "in",
+      "value": [
+        "labourer",
+        "farmer",
+        "construction"
+      ],
+      "reason": "rural_work"
+    }
+  ],
+  "bonus": [
+    {
+      "if": {
+        "field": "work_type",
+        "op": "in",
+        "value": [
+          "labourer",
+          "farmer"
+        ]
+      },
+      "points": 10
+    }
+  ]
+}

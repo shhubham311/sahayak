@@ -1,0 +1,48 @@
+{
+  "id": "eshram",
+  "priority": 85,
+  "icon": "shield",
+  "category": "insurance",
+  "form_id": "eshram",
+  "official_url": "https://eshram.gov.in",
+  "amount": "₹2,00,000",
+  "name": {
+    "hi": "ई-श्रम कार्ड",
+    "mr": "ई-श्रम कार्ड",
+    "bn": "ই-শ্রম কার্ড",
+    "ta": "இ-ஸ்ராம் அட்டை",
+    "te": "ఇ-శ్రమ్ కార్డ్"
+  },
+  "benefit": {
+    "hi": "₹2,00,000 तक दुर्घटना बीमा",
+    "mr": "₹2,00,000 पर्यंत अपघात विमा",
+    "bn": "₹2,00,000 পর্যন্ত দুর্ঘটনা বিমা",
+    "ta": "₹2,00,000 வரை விபத்து காப்பீடு",
+    "te": "₹2,00,000 వరకు ప్రమాద బీమా"
+  },
+  "benefit_speech": {
+    "hi": "do lakh rupaye tak ka durghatna bima",
+    "mr": "don lakh rupaye paryant apghat vima",
+    "bn": "dui lakh taka paryanto durghotona bima",
+    "ta": "rendu lakh rupai varai vippattu kappeedu",
+    "te": "rendu lakshala rupayala varaku pramaada beema"
+  },
+  "where_key": "csc",
+  "docs": ["aadhaar", "bank_passbook", "mobile"],
+  "requires": ["aadhaar", "bank"],
+  "eligibility": [
+    {
+      "field": "age",
+      "op": "between",
+      "value": [16, 59],
+      "reason": "age_16_59"
+    },
+    {
+      "field": "work_type",
+      "op": "in",
+      "value": ["domestic_help", "labourer", "farmer", "driver", "vendor", "construction", "sanitation", "tailor", "security", "artisan", "other_informal"],
+      "reason": "informal_work"
+    }
+  ],
+  "bonus": []
+}

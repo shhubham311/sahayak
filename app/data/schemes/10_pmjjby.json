@@ -1,0 +1,48 @@
+{
+  "id": "pmjjby",
+  "priority": 45,
+  "icon": "life",
+  "category": "insurance",
+  "form_id": "generic",
+  "official_url": "https://www.jansuraksha.gov.in",
+  "amount": "₹2,00,000",
+  "name": {
+    "hi": "पीएम जीवन ज्योति बीमा",
+    "mr": "पीएम जीवन ज्योती विमा",
+    "bn": "পিএম জীবন জ্যোতি বিমা",
+    "ta": "பிஎம் ஜீவன் ஜோதி பீமா",
+    "te": "పీఎం జీవన్ జ్యోతి బీమా"
+  },
+  "benefit": {
+    "hi": "₹2,00,000 का जीवन बीमा, साल में ₹436",
+    "mr": "₹2,00,000 जीवन विमा, वर्षाला ₹436",
+    "bn": "₹2,00,000 জীবন বিমা, বছরে ₹436",
+    "ta": "₹2,00,000 ஆயுள் காப்பீடு, ஆண்டுக்கு ₹436",
+    "te": "₹2,00,000 జీవిత బీమా, సంవత్సరానికి ₹436"
+  },
+  "benefit_speech": {
+    "hi": "do lakh rupaye ka jeevan bima, saal mein chaar sau chhattis rupaye",
+    "mr": "don lakh rupaye jeevan vima, varshala chaar she chhattis rupaye",
+    "bn": "dui lakh taka jibon bima, bochore char shôy chhattish taka",
+    "ta": "rendu lakh rupai aayul kappeedu, aandukku naanooru muppathu aaru rupai",
+    "te": "rendu lakshala rupayala jeevita beema, samvatsaraniki naalugu vandala muppai aaru rupayalu"
+  },
+  "where_key": "bank",
+  "docs": ["aadhaar", "bank_passbook"],
+  "requires": ["aadhaar", "bank"],
+  "eligibility": [
+    {
+      "field": "age",
+      "op": "between",
+      "value": [18, 50],
+      "reason": "age_18_50"
+    },
+    {
+      "field": "has_bank",
+      "op": "eq",
+      "value": true,
+      "reason": "bank"
+    }
+  ],
+  "bonus": []
+}

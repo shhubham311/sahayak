@@ -1,0 +1,54 @@
+{
+  "id": "pmjdy",
+  "priority": 60,
+  "icon": "bank",
+  "category": "banking",
+  "form_id": "pmjdy",
+  "official_url": "https://pmjdy.gov.in",
+  "amount": "₹0",
+  "name": {
+    "hi": "जन धन योजना",
+    "mr": "जन धन योजना",
+    "bn": "জন ধন যোজনা",
+    "ta": "ஜன் தன் திட்டம்",
+    "te": "జన్ ధన్ పథకం"
+  },
+  "benefit": {
+    "hi": "₹0 बैलेंस खाता और ₹2,00,000 का बीमा",
+    "mr": "₹0 बॅलन्स खाते आणि ₹2,00,000 विमा",
+    "bn": "₹0 ব্যালান্স অ্যাকাউন্ট এবং ₹2,00,000 বিমা",
+    "ta": "₹0 இருப்பு கணக்கு மற்றும் ₹2,00,000 காப்பீடு",
+    "te": "₹0 బ్యాలెన్స్ ఖాతా మరియు ₹2,00,000 బీమా"
+  },
+  "benefit_speech": {
+    "hi": "zero balance khata aur do lakh rupaye ka bima",
+    "mr": "zero balance khate aani don lakh rupaye vima",
+    "bn": "zero balance account ebong dui lakh taka bima",
+    "ta": "zero balance kanakku matrum rendu lakh rupai kappeedu",
+    "te": "zero balance khata mariyu rendu lakshala rupayala beema"
+  },
+  "where_key": "bank",
+  "docs": [
+    "aadhaar",
+    "photo",
+    "mobile"
+  ],
+  "requires": [
+    "aadhaar"
+  ],
+  "eligibility": [
+    {
+      "field": "has_bank",
+      "op": "eq",
+      "value": false,
+      "reason": "no_bank"
+    },
+    {
+      "field": "age",
+      "op": "gte",
+      "value": 10,
+      "reason": "age_10_plus"
+    }
+  ],
+  "bonus": []
+}

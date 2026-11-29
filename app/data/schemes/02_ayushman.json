@@ -1,0 +1,47 @@
+{
+  "id": "ayushman",
+  "priority": 90,
+  "icon": "heart",
+  "category": "health",
+  "form_id": "ayushman",
+  "official_url": "https://pmjay.gov.in",
+  "amount": "₹5,00,000",
+  "name": {
+    "hi": "आयुष्मान भारत",
+    "mr": "आयुष्मान भारत",
+    "bn": "আয়ুষ্মান ভারত",
+    "ta": "ஆயுஷ்மான் பாரத்",
+    "te": "ఆయుష్మాన్ భారత్"
+  },
+  "benefit": {
+    "hi": "हर साल ₹5,00,000 तक मुफ्त इलाज",
+    "mr": "दरवर्षी ₹5,00,000 पर्यंत मोफत उपचार",
+    "bn": "প্রতি বছর ₹5,00,000 পর্যন্ত বিনামূল্যে চিকিৎসা",
+    "ta": "ஆண்டுக்கு ₹5,00,000 வரை இலவச சிகிச்சை",
+    "te": "సంవత్సరానికి ₹5,00,000 వరకు ఉచిత చికిత్స"
+  },
+  "benefit_speech": {
+    "hi": "har saal paanch lakh rupaye tak muft ilaaj",
+    "mr": "dar varshi paach lakh rupaye paryant mofat upchar",
+    "bn": "proti bochor paanch lakh taka paryanto binamulye chikitsa",
+    "ta": "aandukku aindhu lakh rupai varai ilavasa sigichai",
+    "te": "samvatsaraniki aidu lakshala rupayala varaku uchita chikitsa"
+  },
+  "where_key": "csc",
+  "docs": ["aadhaar", "ration_card", "mobile"],
+  "requires": ["aadhaar"],
+  "eligibility": [
+    {
+      "field": "income",
+      "op": "lte",
+      "value": 10000,
+      "reason": "low_income"
+    }
+  ],
+  "bonus": [
+    {
+      "if": {"field": "has_ration", "op": "eq", "value": true},
+      "points": 5
+    }
+  ]
+}

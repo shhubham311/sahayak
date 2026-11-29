@@ -1,0 +1,27 @@
+{
+  "version": "2026-11-29",
+  "note": "Prototype field guides. The app never submits a form. Verify the official form at the counter.",
+  "forms": {
+    "eshram": {
+      "fields": ["full_name", "father_name", "age", "gender", "aadhaar", "mobile", "address", "occupation", "bank_account", "ifsc", "nominee"]
+    },
+    "ayushman": {
+      "fields": ["full_name", "age", "gender", "aadhaar", "ration", "mobile", "address", "family_size", "income"]
+    },
+    "pmsym": {
+      "fields": ["full_name", "age", "aadhaar", "mobile", "bank_account", "ifsc", "nominee", "nominee_relation", "address"]
+    },
+    "ujjwala": {
+      "fields": ["full_name", "age", "gender", "aadhaar", "ration", "mobile", "address", "bank_account", "lpg"]
+    },
+    "pmkisan": {
+      "fields": ["full_name", "age", "aadhaar", "bank_account", "ifsc", "land", "village", "district"]
+    },
+    "pmjdy": {
+      "fields": ["full_name", "age", "aadhaar", "mobile", "address", "occupation", "income"]
+    },
+    "generic": {
+      "fields": ["full_name", "age", "gender", "aadhaar", "mobile", "address", "bank_account", "occupation"]
+    }
+  }
+}

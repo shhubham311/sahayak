@@ -1,0 +1,76 @@
+{
+  "id": "pmsym",
+  "priority": 80,
+  "icon": "piggy",
+  "category": "pension",
+  "form_id": "pmsym",
+  "official_url": "https://maandhan.in",
+  "amount": "₹3,000",
+  "name": {
+    "hi": "पीएम-श्रम योगी मानधन",
+    "mr": "पीएम-श्रम योगी मानधन",
+    "bn": "পিএম-শ্রম যোগী মন্দন",
+    "ta": "பிஎம்-ஸ்ரம் யோகி மான்தன்",
+    "te": "పీఎం-శ్రమ్ యోగి మాన్‌ధన్"
+  },
+  "benefit": {
+    "hi": "60 के बाद हर महीने ₹3,000 पेंशन",
+    "mr": "60 नंतर दरमहा ₹3,000 पेन्शन",
+    "bn": "৬০ বছরের পরে মাসে ₹3,000 পেনশন",
+    "ta": "60 வயதுக்குப் பிறகு மாதம் ₹3,000 ஓய்வூதியம்",
+    "te": "60 ఏళ్ల తర్వాత నెలకు ₹3,000 పెన్షన్"
+  },
+  "benefit_speech": {
+    "hi": "saath saal ke baad har mahine teen hazaar rupaye pension",
+    "mr": "saasht varshanantar dar mahina teen hazaar rupaye pension",
+    "bn": "shaash bochorer pore mase teen hajar taka pension",
+    "ta": "arupathu vayasukku piragu maadham moonru aayiram rupai oyvuudhiyam",
+    "te": "aravai samvatsarala tarvata nelaku moodu velala rupayala pension"
+  },
+  "where_key": "csc",
+  "docs": [
+    "aadhaar",
+    "bank_passbook",
+    "mobile"
+  ],
+  "requires": [
+    "aadhaar",
+    "bank"
+  ],
+  "eligibility": [
+    {
+      "field": "age",
+      "op": "between",
+      "value": [
+        18,
+        40
+      ],
+      "reason": "age_18_40"
+    },
+    {
+      "field": "income",
+      "op": "lte",
+      "value": 15000,
+      "reason": "low_income_15k"
+    },
+    {
+      "field": "work_type",
+      "op": "in",
+      "value": [
+        "domestic_help",
+        "labourer",
+        "farmer",
+        "driver",
+        "vendor",
+        "construction",
+        "sanitation",
+        "tailor",
+        "security",
+        "artisan",
+        "other_informal"
+      ],
+      "reason": "informal_work"
+    }
+  ],
+  "bonus": []
+}

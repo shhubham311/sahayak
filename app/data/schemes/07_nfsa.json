@@ -1,0 +1,54 @@
+{
+  "id": "nfsa",
+  "priority": 65,
+  "icon": "grain",
+  "category": "food",
+  "form_id": "generic",
+  "official_url": "https://nfsa.gov.in",
+  "amount": "5 kg",
+  "name": {
+    "hi": "राशन कार्ड (NFSA)",
+    "mr": "रेशन कार्ड (NFSA)",
+    "bn": "রেশন কার্ড (NFSA)",
+    "ta": "ரேஷன் அட்டை (NFSA)",
+    "te": "రేషన్ కార్డ్ (NFSA)"
+  },
+  "benefit": {
+    "hi": "हर महीने हर व्यक्ति को 5 किलो अनाज",
+    "mr": "दरमहा प्रत्येक व्यक्तीला 5 किलो धान्य",
+    "bn": "প্রতি মাসে প্রত্যেককে 5 কিলো খাদ্য",
+    "ta": "மாதம் ஒவ்வொருவருக்கும் 5 கிலோ உணவு",
+    "te": "నెలకు ప్రతి వ్యక్తికి 5 కిలోల ఆహారం"
+  },
+  "benefit_speech": {
+    "hi": "har mahine har vyakti ko paanch kilo anaaj",
+    "mr": "dar mahina pratyek vyaktila paach kilo dhanya",
+    "bn": "proti mase protyekjon paanch kilo khadya",
+    "ta": "maadham ovvoruvarukkum aindhu kilo unavu",
+    "te": "nelaku prati vyaktiki aidu kilo aahaaram"
+  },
+  "where_key": "ration_office",
+  "docs": [
+    "aadhaar",
+    "address_proof",
+    "photo"
+  ],
+  "requires": [
+    "aadhaar"
+  ],
+  "eligibility": [
+    {
+      "field": "has_ration",
+      "op": "eq",
+      "value": false,
+      "reason": "no_ration"
+    },
+    {
+      "field": "income",
+      "op": "lte",
+      "value": 15000,
+      "reason": "low_income_15k"
+    }
+  ],
+  "bonus": []
+}

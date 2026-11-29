@@ -1,0 +1,58 @@
+{
+  "id": "apy",
+  "priority": 55,
+  "icon": "umbrella",
+  "category": "pension",
+  "form_id": "generic",
+  "official_url": "https://www.npscra.nsdl.co.in",
+  "amount": "₹1,000–₹5,000",
+  "name": {
+    "hi": "अटल पेंशन योजना",
+    "mr": "अटल पेन्शन योजना",
+    "bn": "অটল পেনশন যোজনা",
+    "ta": "அடல் பென்ஷன் திட்டம்",
+    "te": "అటల్ పెన్షన్ పథకం"
+  },
+  "benefit": {
+    "hi": "60 के बाद ₹1,000 से ₹5,000 तक पेंशन",
+    "mr": "60 नंतर ₹1,000 ते ₹5,000 पेन्शन",
+    "bn": "৬০ বছরের পরে ₹1,000 থেকে ₹5,000 পেনশন",
+    "ta": "60 வயதுக்குப் பிறகு ₹1,000 முதல் ₹5,000 வரை ஓய்வூதியம்",
+    "te": "60 ఏళ్ల తర్వాత ₹1,000 నుండి ₹5,000 వరకు పెన్షన్"
+  },
+  "benefit_speech": {
+    "hi": "saath saal ke baad ek hazaar se paanch hazaar rupaye tak pension",
+    "mr": "saasht varshanantar ek hazaar te paach hazaar rupaye paryant pension",
+    "bn": "shaash bochorer pore ek hajar theke paanch hajar taka pension",
+    "ta": "arupathu vayasukku piragu aayiram mudal aindhu aayiram rupai varai oyvuudhiyam",
+    "te": "aravai samvatsarala tarvata veedu nundi aidu velala rupayala varaku pension"
+  },
+  "where_key": "bank",
+  "docs": [
+    "aadhaar",
+    "bank_passbook",
+    "mobile"
+  ],
+  "requires": [
+    "aadhaar",
+    "bank"
+  ],
+  "eligibility": [
+    {
+      "field": "age",
+      "op": "between",
+      "value": [
+        18,
+        40
+      ],
+      "reason": "age_18_40"
+    },
+    {
+      "field": "has_bank",
+      "op": "eq",
+      "value": true,
+      "reason": "bank"
+    }
+  ],
+  "bonus": []
+}

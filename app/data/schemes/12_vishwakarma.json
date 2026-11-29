@@ -1,0 +1,71 @@
+{
+  "id": "vishwakarma",
+  "priority": 55,
+  "icon": "tools",
+  "category": "artisan",
+  "form_id": "generic",
+  "official_url": "https://pmvishwakarma.gov.in",
+  "amount": "₹3,00,000",
+  "name": {
+    "hi": "पीएम विश्वकर्मा",
+    "mr": "पीएम विश्वकर्मा",
+    "bn": "পিএম বিশ্বকর্মা",
+    "ta": "பிஎம் விஸ்வகர்மா",
+    "te": "పీఎం విశ్వకర్మ"
+  },
+  "benefit": {
+    "hi": "₹15,000 का टूलकिट और ₹3,00,000 तक लोन",
+    "mr": "₹15,000 टूलकिट आणि ₹3,00,000 पर्यंत कर्ज",
+    "bn": "₹15,000 টুলকিট এবং ₹3,00,000 পর্যন্ত ঋণ",
+    "ta": "₹15,000 கருவித்தொகுப்பு மற்றும் ₹3,00,000 வரை கடன்",
+    "te": "₹15,000 టూల్‌కిట్ మరియు ₹3,00,000 వరకు రుణం"
+  },
+  "benefit_speech": {
+    "hi": "pandrah hazaar ka toolkit aur teen lakh rupaye tak loan",
+    "mr": "pandhra hazaar toolkit aani teen lakh rupaye paryant karj",
+    "bn": "ponero hajar toolkit ebong tin lakh taka paryanto rin",
+    "ta": "pathinaiyiram karuvi thoguppu matrum moonru lakh rupai varai kadan",
+    "te": "padihenu velala toolkit mariyu moodu lakshala rupayala varaku runam"
+  },
+  "where_key": "csc",
+  "docs": [
+    "aadhaar",
+    "bank_passbook",
+    "photo",
+    "work_proof"
+  ],
+  "requires": [
+    "aadhaar",
+    "bank"
+  ],
+  "eligibility": [
+    {
+      "field": "age",
+      "op": "gte",
+      "value": 18,
+      "reason": "age_18_plus"
+    },
+    {
+      "field": "work_type",
+      "op": "in",
+      "value": [
+        "tailor",
+        "artisan"
+      ],
+      "reason": "artisan"
+    }
+  ],
+  "bonus": [
+    {
+      "if": {
+        "field": "work_type",
+        "op": "in",
+        "value": [
+          "tailor",
+          "artisan"
+        ]
+      },
+      "points": 10
+    }
+  ]
+}

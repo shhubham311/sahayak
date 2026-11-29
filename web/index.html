@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b4d3b">
+  <meta name="description" content="Sahayak — बोलकर सरकारी योजनाएँ खोजें और फॉर्म भरें।">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/styles.css">
+  <title>Sahayak — बोलिए, मदद मिलेगी</title>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">स</span>
+        <div>
+          <strong>Sahayak</strong>
+          <small data-i18n="voice_note">बोलकर काम करें</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-i18n="language_label">भाषा</label>
+        <select id="langSelect" aria-label="Language">
+          <option value="hi">हिन्दी</option>
+          <option value="mr">मराठी</option>
+          <option value="bn">বাংলা</option>
+          <option value="ta">தமிழ்</option>
+          <option value="te">తెలుగు</option>
+        </select>
+        <button id="speedBtn" class="chip small" type="button" title="Voice speed">0.85×</button>
+        <button id="catalogBtn" class="chip small" type="button" data-i18n="ask_updates">नई योजनाएँ</button>
+      </div>
+    </header>
+
+    <div id="banners" class="banners" aria-live="polite"></div>
+
+    <main>
+      <section class="card speak-card" aria-labelledby="caption">
+        <div class="meta-row">
+          <span id="stateBadge" class="badge">GREET</span>
+          <span id="demoBadge" class="badge demo hidden" data-i18n="demo_badge">डेमो</span>
+          <span id="progress" class="badge progress hidden"></span>
+        </div>
+        <h1 id="caption" aria-live="assertive" data-i18n="greeting">नमस्ते! मैं सहायक हूँ।</h1>
+        <p id="prompt" class="prompt" aria-live="polite"></p>
+      </section>
+
+      <section id="micPanel" class="card mic-card">
+        <button id="micBtn" class="mic" type="button" aria-label="Talk">
+          <span class="mic-icon" aria-hidden="true">🎤</span>
+          <span id="micText" data-i18n="tap_to_talk">बोलने के लिए दबाएँ</span>
+        </button>
+        <div id="draft" class="draft" aria-live="polite"></div>
+        <div class="command-row" aria-label="Quick commands">
+          <button class="chip" type="button" data-say="dobara bolo" data-i18n="listen_again">दोबारा बोलो</button>
+          <button class="chip" type="button" data-say="dheere" data-i18n="slow_speed">धीरे</button>
+          <button class="chip" type="button" data-say="matlab kya" data-i18n="ask_question">मतलब क्या?</button>
+          <button class="chip" type="button" data-say="peeche jao" data-i18n="previous">पीछे जाएँ</button>
+          <button class="chip" type="button" data-say="ruko" data-i18n="stop">रुको</button>
+        </div>
+        <div class="text-row">
+          <label class="sr-only" for="textInput" data-i18n="type_instead">लिखकर भी पूछ सकते हैं</label>
+          <input id="textInput" type="text" autocomplete="off" enterkeyhint="send" placeholder="यहाँ लिखें / type here">
+          <button id="sendBtn" class="button" type="button" data-i18n="send">भेजें</button>
+        </div>
+      </section>
+
+      <section id="keypadPanel" class="card hidden">
+        <h2 data-i18n="number_keypad">नंबर टाइप करें</h2>
+        <div id="keypadGrid" class="keypad-grid"></div>
+        <button id="keypadDone" class="button wide" type="button" data-i18n="confirm_value">अंक स्वीकार करें</button>
+      </section>
+
+      <section id="optionsPanel" class="card hidden">
+        <h2 class="section-title" data-i18n="your_answer">आपका जवाब</h2>
+        <div id="options" class="option-grid"></div>
+      </section>
+
+      <section id="checklistPanel" class="card hidden">
+        <h2 class="section-title" data-i18n="checklist_intro">चेकलिस्ट</h2>
+        <div id="checklistBody"></div>
+      </section>
+
+      <section id="schemePanel" class="card hidden">
+        <h2 class="section-title" data-i18n="match_intro">आपके लिए योजनाएँ</h2>
+        <div id="schemes" class="scheme-list"></div>
+      </section>
+
+      <section id="scanPanel" class="card hidden">
+        <h2 class="section-title" data-i18n="scan_prompt">फॉर्म की फोटो लें</h2>
+        <p class="hint" data-i18n="camera_tip">पूरा फॉर्म फ्रेम में रखिए।</p>
+        <video id="cameraPreview" playsinline muted autoplay></video>
+        <canvas id="cameraCanvas" class="hidden"></canvas>
+        <div class="button-row wrap">
+          <button id="captureBtn" class="button" type="button" data-i18n="capture">फोटो लें</button>
+          <button id="uploadBtn" class="button secondary" type="button" data-i18n="upload">गैलरी से चुनें</button>
+          <button id="sampleBtn" class="button secondary" type="button" data-i18n="demo_scan">डेमो स्कैन</button>
+          <button id="guideBtn" class="button ghost" type="button" data-i18n="guide_cta">फॉर्म गाइड खोलें</button>
+        </div>
+        <input id="fileInput" type="file" accept="image/*" class="sr-only">
+        <p id="scanStatus" class="hint" aria-live="polite"></p>
+      </section>
+
+      <section id="formPanel" class="card hidden">
+        <h2 id="formTitle" class="section-title"></h2>
+        <p id="formExplain" class="hint"></p>
+        <div id="formSaved" class="saved-list"></div>
+      </section>
+
+      <section id="reviewPanel" class="card hidden">
+        <h2 class="section-title" data-i18n="review_heading">आपके जवाब</h2>
+        <p class="hint" data-i18n="review_masked">नंबर छिपे हैं।</p>
+        <div id="reviewList" class="saved-list"></div>
+        <p class="hint" data-i18n="review_submit">ऐप कुछ जमा नहीं करता।</p>
+      </section>
+
+      <section id="catalogPanel" class="card hidden">
+        <h2 class="section-title" data-i18n="updates_heading">योजना अपडेट</h2>
+        <p id="catalogMeta" class="hint"></p>
+        <div id="catalogEntries" class="saved-list"></div>
+        <p id="catalogNote" class="hint"></p>
+        <button id="refreshBtn" class="button secondary" type="button" data-i18n="refresh_catalog">अपडेट जाँचें</button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span data-i18n="privacy_tip">निजी बात के लिए ईयरफोन लगाइए।</span>
+      <button id="deleteBtn" class="link-button" type="button" data-i18n="delete_data">डेटा मिटाएँ</button>
+    </footer>
+  </div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
