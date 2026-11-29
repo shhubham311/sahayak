@@ -3,7 +3,8 @@
 Everything the assistant can say about a scheme lives in JSON files.  The
 rules engine may select a scheme, but it can never invent one, an amount or a
 document.  Keeping content separate also makes the five language packs easy to
-audit.
+audit.  English is the default; the other five packs are switched on request
+or inferred from what the speaker says.
 """
 
 from __future__ import annotations
@@ -17,8 +18,8 @@ from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
-LANGS = ("hi", "mr", "bn", "ta", "te")
-DEFAULT_LANG = "hi"
+LANGS = ("en", "hi", "mr", "bn", "ta", "te")
+DEFAULT_LANG = "en"
 VALID_OPS = {"between", "gte", "lte", "eq", "neq", "in", "not_in", "truthy", "falsy"}
 PROFILE_FIELDS = {
     "age",
@@ -94,7 +95,7 @@ class Content:
         for lang in LANGS:
             self.strings[lang] = _read_json(self.data_dir / "strings" / f"{lang}.json")
 
-        # Update-related copy lives in a separate pack so the five main packs
+        # Update-related copy lives in a separate pack so the main packs
         # stay focused on the conversation.  Merge it into every language.
         updates_strings = _read_json(self.data_dir / "updates_strings.json")
         for lang in LANGS:

@@ -8,6 +8,7 @@
   "amount": "100",
   "name": {
     "hi": "मनरेगा",
+    "en": "MGNREGA",
     "mr": "मनरेगा",
     "bn": "মনরেগা",
     "ta": "மன்ரேகா",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "साल में 100 दिन का काम और मज़दूरी",
+    "en": "100 days of work and wages every year",
     "mr": "वर्षात 100 दिवसांचे काम आणि मजुरी",
     "bn": "বছরে 100 দিনের কাজ এবং মজুরি",
     "ta": "ஆண்டுக்கு 100 நாள் வேலை மற்றும் கூலி",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "saal mein sau din ka kaam aur mazdoori",
+    "en": "hundred days of work and wages every year",
     "mr": "varshat shambhar divasanche kaam aani majuri",
     "bn": "bochore ek sho diner kaj ebong mojuri",
     "ta": "aandukku nooru naal velai matrum kooli",

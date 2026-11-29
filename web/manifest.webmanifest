@@ -2,7 +2,7 @@
   "name": "Sahayak — voice-first scheme helper",
   "short_name": "Sahayak",
   "description": "Talk to find government schemes and fill forms. Works with low bandwidth.",
-  "lang": "hi",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "/",
   "scope": "/",

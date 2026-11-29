@@ -8,6 +8,7 @@
   "amount": "₹6,000",
   "name": {
     "hi": "पीएम-किसान सम्मान निधि",
+    "en": "PM Kisan Samman Nidhi",
     "mr": "पीएम-किसान सन्मान निधी",
     "bn": "পিএম-কিসান সম্মান নিধি",
     "ta": "பிஎம்-கிசான் சம்மான் நிதி",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "हर साल ₹6,000, तीन किस्तों में",
+    "en": "₹6,000, in three parts every year",
     "mr": "दरवर्षी ₹6,000, तीन हप्त्यांमध्ये",
     "bn": "প্রতি বছর ₹6,000, তিন কিস্তিতে",
     "ta": "ஆண்டுக்கு ₹6,000, மூன்று தவணைகளில்",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "har saal chhah hazaar rupaye, teen kishton mein",
+    "en": "six thousand rupees every year, in three parts",
     "mr": "dar varshi saha hazaar rupaye, teen haptyam madhe",
     "bn": "proti bochor choy hajar taka, tin kistite",
     "ta": "aandukku aaru aayiram rupai, moonru thavanaigalil",

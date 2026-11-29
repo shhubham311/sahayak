@@ -160,7 +160,7 @@ def make_deck() -> None:
     image, draw = slide_base("Sahayak", "Talk to find the right government scheme - and fill the form with your voice")
     draw.rounded_rectangle((100, 300, 1500, 690), radius=40, fill=DARK)
     draw_centered(draw, (140, 350, 1460, 470), "Voice first.  Paperless handoff.  No jargon.", WHITE, font(58))
-    draw_centered(draw, (140, 500, 1460, 620), "Hindi + 4 languages  |  Works offline  |  Never submits for you", AMBER, font(36))
+    draw_centered(draw, (140, 500, 1460, 620), "English + 5 languages  |  Works offline  |  Never submits for you", AMBER, font(36))
     slides.append(image)
 
     image, draw = slide_base("The problem", "A scheme may exist - but knowing it exists is a different job")
@@ -174,7 +174,7 @@ def make_deck() -> None:
     draw.rounded_rectangle((1050, 280, 1500, 740), radius=30, fill=(227, 245, 236))
     draw_centered(draw, (1080, 330, 1470, 430), "12", DARK, font(110))
     draw_centered(draw, (1080, 450, 1470, 520), "schemes in the prototype", INK, font(28))
-    draw_centered(draw, (1080, 560, 1470, 690), "5 languages\n1 big mic button", INK, font(32))
+    draw_centered(draw, (1080, 560, 1470, 690), "6 languages\n1 big mic button", INK, font(32))
     slides.append(image)
 
     image, draw = slide_base("The conversation", "One question at a time.  Eight questions max.  Always in control.")

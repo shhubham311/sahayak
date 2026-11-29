@@ -8,6 +8,7 @@
   "amount": "₹3,00,000",
   "name": {
     "hi": "पीएम विश्वकर्मा",
+    "en": "PM Vishwakarma",
     "mr": "पीएम विश्वकर्मा",
     "bn": "পিএম বিশ্বকর্মা",
     "ta": "பிஎம் விஸ்வகர்மா",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "₹15,000 का टूलकिट और ₹3,00,000 तक लोन",
+    "en": "₹15,000 toolkit and loan up to ₹3,00,000",
     "mr": "₹15,000 टूलकिट आणि ₹3,00,000 पर्यंत कर्ज",
     "bn": "₹15,000 টুলকিট এবং ₹3,00,000 পর্যন্ত ঋণ",
     "ta": "₹15,000 கருவித்தொகுப்பு மற்றும் ₹3,00,000 வரை கடன்",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "pandrah hazaar ka toolkit aur teen lakh rupaye tak loan",
+    "en": "fifteen thousand rupees toolkit and loan up to three lakh rupees",
     "mr": "pandhra hazaar toolkit aani teen lakh rupaye paryant karj",
     "bn": "ponero hajar toolkit ebong tin lakh taka paryanto rin",
     "ta": "pathinaiyiram karuvi thoguppu matrum moonru lakh rupai varai kadan",

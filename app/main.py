@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import settings
-from .content import LANGS, Content
+from .content import DEFAULT_LANG, LANGS, Content
 from .dialogue import DialogueEngine
 from .scan import ScanService
 from .sessions import SessionStore
@@ -91,7 +91,7 @@ def _lang(value: str | None) -> str:
     candidate = (value or "").strip().lower()
     if candidate in LANGS:
         return candidate
-    return "hi"
+    return DEFAULT_LANG
 
 
 async def _catalog_loop() -> None:
@@ -143,7 +143,7 @@ async def security_headers(request: Request, call_next):
 
 
 class SessionCreate(BaseModel):
-    lang: str = "hi"
+    lang: str = DEFAULT_LANG
     demo: bool = False
 
 
@@ -163,7 +163,7 @@ async def health() -> dict[str, Any]:
         "version": settings.version,
         "schemes": len(content.schemes),
         "sessions": store.count(),
-        "catalog": updates.status("hi"),
+        "catalog": updates.status(DEFAULT_LANG),
         "ocr": bool(scanner._tesseract),
         "feed_configured": settings.feed_configured,
     }
@@ -198,7 +198,7 @@ async def capabilities() -> dict[str, Any]:
 
 
 @app.get("/api/bootstrap")
-async def bootstrap(lang: str = "hi") -> dict[str, Any]:
+async def bootstrap(lang: str = DEFAULT_LANG) -> dict[str, Any]:
     selected = _lang(lang)
     return {
         **content.bootstrap(selected),
@@ -213,12 +213,12 @@ async def offline_payload() -> dict[str, Any]:
 
 
 @app.get("/api/catalog")
-async def catalog(lang: str = "hi") -> dict[str, Any]:
+async def catalog(lang: str = DEFAULT_LANG) -> dict[str, Any]:
     return updates.latest(_lang(lang), refresh=False)
 
 
 @app.post("/api/catalog/refresh")
-async def refresh_catalog(request: Request, lang: str = "hi") -> dict[str, Any]:
+async def refresh_catalog(request: Request, lang: str = DEFAULT_LANG) -> dict[str, Any]:
     await limiter.check(_client_key(request, "catalog"), 10)
     return updates.latest(_lang(lang), refresh=True)
 

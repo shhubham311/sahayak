@@ -26,6 +26,7 @@ from .numbers import (
 # Language detection
 # ---------------------------------------------------------------------------
 _LANG_NAMES = {
+    "en": ["english", "english mein", "in english", "अंग्रेज़ी", "अंग्रेजी", "इंग्रजी", "आंग्ल"],
     "hi": ["hindi", "hindee", "हिंदी", "हिन्दी"],
     "mr": ["marathi", "marāṭhī", "marathi mein", "मराठी"],
     "bn": ["bengali", "bangla", "বাংলা", "बंगाली", "बांग्ला"],
@@ -41,6 +42,14 @@ _HI_SCRIPT_MARKERS = re.compile(
 )
 
 _LATIN_MARKERS = {
+    "en": {
+        "the", "is", "are", "was", "were", "am", "be", "been", "being", "what", "how",
+        "where", "when", "why", "who", "my", "your", "our", "their", "this", "that",
+        "these", "those", "please", "can", "could", "would", "should", "understand",
+        "explain", "explanation", "meaning", "mean", "means", "tell", "show", "need",
+        "want", "have", "has", "with", "from", "about", "english", "i", "we", "they",
+        "he", "she", "it", "do", "does", "did", "new", "latest", "free", "yes", "no",
+    },
     "mr": {"aahe", "ahet", "kay", "kiti", "mala", "majha", "majhi", "tumhi", "tumcha", "karta", "karte", "nahi", "hoy", "kuthe", "kase", "kashi", "pan", "ani", "khup", "sanga", "aika", "halu", "punha", "mahit", "nako", "rahta", "varsha", "gharkam", "sheti", "majuri", "rasan", "paise", "arj", "kagad", "zop", "karto", "bara"},
     "hi": {"hai", "hain", "kya", "kitna", "kitni", "mujhe", "mera", "meri", "aap", "aapka", "karta", "karti", "nahin", "haan", "kahan", "kaise", "lekin", "aur", "bahut", "bataiye", "suniye", "phir", "pata", "rahta", "umar", "saal", "ghar", "kheti", "mazdoori", "paisa", "aavedan", "bhai", "behen", "batao", "karo"},
     "bn": {"ami", "apnar", "apni", "kemon", "ache", "achen", "bolun", "taka", "kaj", "barir", "boyosh", "koto", "jemon", "hyan", "dhonnobad", "ekhon", "kothay", "kivabe", "kichu", "aro", "mase", "hajar", "chollish", "koren", "thaken"},
@@ -81,12 +90,23 @@ def detect_language(text: str, current: str = "hi") -> tuple[str, float]:
 
     tokens = set(re.findall(r"[a-zA-Z]+", text.lower()))
     scores = {lang: len(tokens & markers) for lang, markers in _LATIN_MARKERS.items()}
-    best_lang, best_score = max(scores.items(), key=lambda item: item[1])
+    en_score = scores.get("en", 0)
+    indic_scores = {lang: scores.get(lang, 0) for lang in ("hi", "mr", "bn", "ta", "te")}
+    indic_lang, indic_score = max(indic_scores.items(), key=lambda item: item[1])
+
+    # English wins only when its function words clearly dominate.  Hinglish
+    # shares many nouns with English, so an Indic marker always breaks ties.
+    if en_score >= 3 and en_score > indic_score:
+        return "en", 0.85
+    if en_score == 2 and en_score > indic_score:
+        return "en", 0.75
+
+    best_lang, best_score = indic_lang, indic_score
     if best_score >= 2:
         return best_lang, 0.75
     if best_score == 1 and best_lang != "hi":
         return best_lang, 0.65
-    return current if current in _LANG_NAMES else "hi", 0.5
+    return current if current in _LANG_NAMES else "en", 0.5
 
 
 def detect_language_request(text: str) -> str | None:

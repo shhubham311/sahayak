@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "demo-video.mp4"
 
 SLIDES: list[tuple[str, list[str], int]] = [
-    ("Sahayak", ["बोलिए, मदद मिलेगी", "One big mic. No jargon.", "Hindi + 4 languages"], 12),
+    ("Sahayak", ["Speak, get help", "One big mic. No jargon.", "English + 5 languages"], 12),
     ("Demo profile", ["Sunita, 38 · domestic helper", "Pune · ₹8,000/month", "8 questions → top 3 schemes"], 15),
     ("Top 3 matches", ["Ayushman Bharat — ₹5 lakh cover", "e-Shram — accident insurance", "PM-SYM — pension scheme"], 15),
     ("Commands anytime", ["dobara bolo", "dheere", "matlab kya", "peeche jao · ruko"], 18),

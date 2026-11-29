@@ -2,7 +2,7 @@
 
 **Talk. Match. Fill. Submit it yourself.**
 
-Sahayak is a hackathon prototype for a low-bandwidth PWA that helps low-literacy users in India discover government schemes and fill forms by speaking. It defaults to Hindi/Hinglish and also supports Marathi, Bengali, Tamil and Telugu.
+Sahayak is a hackathon prototype for a low-bandwidth PWA that helps low-literacy users in India discover government schemes and fill forms by speaking. It defaults to English and also supports Hindi/Hinglish, Marathi, Bengali, Tamil and Telugu. The assistant detects the language you speak and replies in it; you can also switch explicitly with “speak Hindi” / “हिंदी में बोलो”.
 
 The assistant never guesses eligibility, amounts or “latest” news. Eligibility is decided by a deterministic rules engine over reviewed JSON. No API key is needed to start.
 
@@ -89,7 +89,7 @@ app/content.py        Loads + validates all authored JSON; catalog views; feed a
 app/updates.py        Dated catalog, optional validated feed, stale warnings
 app/scan.py           PIL blur/glare/dark/crop checks + optional Tesseract OCR
 app/sessions.py       TTL/LRU in-memory sessions; no disk writes
-app/data/             12 schemes, 19 form fields, 5 language packs, catalog
+app/data/             12 schemes, 19 form fields, 6 language packs, catalog
 tools/make_assets.py  Regenerates icons, sample form and pitch deck PDF
 tools/make_cert.py    Generates a localhost TLS certificate for mic access
 tools/make_demo_video.py  Regenerates the silent demo explainer MP4

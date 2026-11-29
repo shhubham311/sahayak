@@ -39,18 +39,22 @@ def test_health_capabilities_and_security_headers(api_client):
     assert index.headers["X-Frame-Options"] == "DENY"
 
 
-def test_bootstrap_is_localized_and_validation_falls_back_to_hindi(api_client, content: Content):
+def test_bootstrap_is_localized_and_validation_falls_back_to_english(api_client, content: Content):
+    en = api_client.get("/api/bootstrap").json()
+    assert en["lang"] == "en"
+    assert en["strings"]["greeting"] == content.strings["en"]["greeting"]
+    assert len(en["languages"]) == 6
+
     hi = api_client.get("/api/bootstrap?lang=hi").json()
     assert hi["lang"] == "hi"
     assert hi["strings"]["greeting"] == content.strings["hi"]["greeting"]
-    assert len(hi["languages"]) == 5
     assert len(hi["schemes"]) == len(content.scheme_order)
     assert hi["profile_fields"] == content.profile["order"]
     assert hi["updates_status"]["last_verified"] == content.catalog["last_verified"]
 
     mr = api_client.get("/api/bootstrap?lang=mr").json()
     assert mr["strings"]["greeting"] == content.strings["mr"]["greeting"]
-    assert api_client.get("/api/bootstrap?lang=xx").json()["lang"] == "hi"
+    assert api_client.get("/api/bootstrap?lang=xx").json()["lang"] == "en"
 
 
 def test_offline_payload_is_public_and_catalog_is_dated(api_client, content: Content):

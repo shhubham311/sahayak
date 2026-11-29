@@ -8,6 +8,7 @@
   "amount": "₹0",
   "name": {
     "hi": "उज्ज्वला योजना",
+    "en": "Ujjwala Yojana",
     "mr": "उज्ज्वला योजना",
     "bn": "উজ্জ্বলা যোজনা",
     "ta": "உஜ்ஜ்வலா திட்டம்",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "मुफ्त LPG कनेक्शन और गैस पर सब्सिडी",
+    "en": "Free LPG connection and subsidy on gas",
     "mr": "मोफत LPG कनेक्शन आणि गॅसवर सबसिडी",
     "bn": "বিনামূল্যে LPG সংযোগ এবং গ্যাসে ভর্তুকি",
     "ta": "இலவச LPG இணைப்பு மற்றும் கேஸ் மானியம்",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "muft gas connection aur gas par subsidy",
+    "en": "free gas connection and subsidy on gas",
     "mr": "mofat gas connection aani gas var subsidy",
     "bn": "binamulye gas connection ebong gas e bhortuki",
     "ta": "ilavasa gas inaippu matrum gas maaniyam",

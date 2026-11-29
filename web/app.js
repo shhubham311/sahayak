@@ -3,7 +3,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const LANG_BCP = { hi: "hi-IN", mr: "mr-IN", bn: "bn-IN", ta: "ta-IN", te: "te-IN" };
+  const LANG_BCP = { en: "en-IN", hi: "hi-IN", mr: "mr-IN", bn: "bn-IN", ta: "ta-IN", te: "te-IN" };
   const ICONS = {
     shield: "🛡️", heart: "❤️", life: "🚑", piggy: "🐷", bank: "🏦",
     flame: "🔥", grain: "🌾", shovel: "🪏", tools: "🛠️", tractor: "🚜", umbrella: "☂️",
@@ -11,7 +11,7 @@
 
   const state = {
     sid: null,
-    lang: localStorage.getItem("sahayak.lang") || "hi",
+    lang: localStorage.getItem("sahayak.lang.v2") || "en",
     strings: {},
     bootstrap: null,
     offline: null,
@@ -117,7 +117,7 @@
       state.bootstrap = data;
       state.strings = { ...data.strings, ...(data.capabilities ? {} : {}) };
       state.lang = data.lang || lang;
-      localStorage.setItem("sahayak.lang", state.lang);
+      localStorage.setItem("sahayak.lang.v2", state.lang);
       localStorage.setItem("sahayak.bootstrap", JSON.stringify(data));
       applyTranslations();
       renderCatalog(data.updates_status || {});
@@ -185,7 +185,7 @@
     stopSpeaking();
     if (ui.lang && ui.lang !== state.lang) {
       state.lang = ui.lang;
-      localStorage.setItem("sahayak.lang", state.lang);
+      localStorage.setItem("sahayak.lang.v2", state.lang);
       loadBootstrap(ui.lang, true).catch(() => {});
     }
 
@@ -712,7 +712,7 @@
     });
     $("langSelect").addEventListener("change", async (event) => {
       state.lang = event.target.value;
-      localStorage.setItem("sahayak.lang", state.lang);
+      localStorage.setItem("sahayak.lang.v2", state.lang);
       await loadBootstrap(state.lang, true).catch(() => {});
       if (state.sid) {
         await sendAction({ type: "language", lang: state.lang }).catch(() => {});

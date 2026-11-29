@@ -8,6 +8,7 @@
   "amount": "₹0",
   "name": {
     "hi": "जन धन योजना",
+    "en": "Jan Dhan Yojana",
     "mr": "जन धन योजना",
     "bn": "জন ধন যোজনা",
     "ta": "ஜன் தன் திட்டம்",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "₹0 बैलेंस खाता और ₹2,00,000 का बीमा",
+    "en": "₹0 balance account and ₹2,00,000 insurance",
     "mr": "₹0 बॅलन्स खाते आणि ₹2,00,000 विमा",
     "bn": "₹0 ব্যালান্স অ্যাকাউন্ট এবং ₹2,00,000 বিমা",
     "ta": "₹0 இருப்பு கணக்கு மற்றும் ₹2,00,000 காப்பீடு",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "zero balance khata aur do lakh rupaye ka bima",
+    "en": "zero balance account and two lakh rupees insurance",
     "mr": "zero balance khate aani don lakh rupaye vima",
     "bn": "zero balance account ebong dui lakh taka bima",
     "ta": "zero balance kanakku matrum rendu lakh rupai kappeedu",

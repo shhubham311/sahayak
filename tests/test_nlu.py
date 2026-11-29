@@ -37,6 +37,9 @@ from app.nlu import (
         ("माझे वय किती आहे", "mr"),
         ("मेरी उम्र क्या है", "hi"),
         ("ami kemon ache", "bn"),
+        ("what scheme is best for me", "en"),
+        ("please explain the form to me", "en"),
+        ("mujhe scheme batao", "hi"),
     ],
 )
 def test_detect_language(text, lang):
@@ -46,7 +49,7 @@ def test_detect_language(text, lang):
 def test_detect_language_falls_back_to_current():
     assert detect_language("", "mr") == ("mr", 0.5)
     assert detect_language("plain words", "te")[0] == "te"
-    assert detect_language("plain words", "xx")[0] == "hi"
+    assert detect_language("plain words", "xx")[0] == "en"
 
 
 @pytest.mark.parametrize(

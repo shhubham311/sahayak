@@ -23,7 +23,7 @@ def _now() -> datetime:
 @dataclass
 class Session:
     id: str
-    lang: str = "hi"
+    lang: str = "en"
     state: str = "GREET"
     demo: bool = False
     profile: dict[str, Any] = field(default_factory=dict)
@@ -101,7 +101,7 @@ class SessionStore:
         self._sessions: dict[str, Session] = {}
         self._lock = threading.RLock()
 
-    def create(self, lang: str = "hi", *, demo: bool = False) -> Session:
+    def create(self, lang: str = "en", *, demo: bool = False) -> Session:
         with self._lock:
             self._cleanup_locked()
             if len(self._sessions) >= self.settings.max_sessions:

@@ -8,6 +8,7 @@
   "amount": "₹2,00,000",
   "name": {
     "hi": "पीएम सुरक्षा बीमा",
+    "en": "PM Suraksha Bima",
     "mr": "पीएम सुरक्षा विमा",
     "bn": "পিএম সুরক্ষা বিমা",
     "ta": "பிஎம் சுரக்ஷா பீமா",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "₹2,00,000 का दुर्घटना बीमा, साल में ₹20",
+    "en": "₹2,00,000 accident insurance, ₹20 a year",
     "mr": "₹2,00,000 अपघात विमा, वर्षाला ₹20",
     "bn": "₹2,00,000 দুর্ঘটনা বিমা, বছরে ₹20",
     "ta": "₹2,00,000 விபத்து காப்பீடு, ஆண்டுக்கு ₹20",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "do lakh rupaye ka durghatna bima, saal mein bees rupaye",
+    "en": "two lakh rupees accident insurance, twenty rupees a year",
     "mr": "don lakh rupaye apghat vima, varshala vees rupaye",
     "bn": "dui lakh taka durghotona bima, bochore bish taka",
     "ta": "rendu lakh rupai vippattu kappeedu, aandukku irupathu rupai",

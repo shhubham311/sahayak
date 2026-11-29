@@ -1,4 +1,4 @@
-const CACHE = "sahayak-shell-v2";
+const CACHE = "sahayak-shell-v3";
 const SHELL = [
   "/",
   "/static/styles.css",
@@ -9,7 +9,7 @@ const SHELL = [
   "/manifest.webmanifest",
   "/sw.js",
   "/api/offline",
-  "/api/bootstrap?lang=hi",
+  "/api/bootstrap?lang=en",
 ];
 
 self.addEventListener("install", (event) => {

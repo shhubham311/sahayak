@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from .content import LANGS, Content
+from .content import DEFAULT_LANG, LANGS, Content
 from .nlu import (
     detect_benefit_intent,
     detect_command,
@@ -82,7 +82,7 @@ class DialogueEngine:
 
     # ------------------------------------------------------------------ setup
     def create(self, lang: str = "hi", *, demo: bool = False) -> TurnResult:
-        session = self.store.create(lang if lang in LANGS else "hi", demo=demo)
+        session = self.store.create(lang if lang in LANGS else DEFAULT_LANG, demo=demo)
         if demo:
             result = self._load_demo(session)
         else:
@@ -139,11 +139,12 @@ class DialogueEngine:
             )
 
         detected, confidence = detect_language(text, session.lang)
-        if detected != session.lang and confidence >= 0.85:
-            # Script detection is very reliable for Bengali/Tamil/Telugu.  In
-            # the middle of a form we only switch on that strong signal so a
-            # Hinglish answer does not reset someone's language by accident.
-            strong = confidence >= 0.95 or session.state in {"GREET", "MATCH", "EXPLAIN", "CHECKLIST", "REVIEW"}
+        if detected != session.lang and confidence >= 0.75:
+            # Native scripts and clear English sentences can switch the reply
+            # language.  In the middle of a form we only switch on a very
+            # strong signal so a Hinglish answer is not lost.
+            safe_states = {"GREET", "MATCH", "EXPLAIN", "CHECKLIST", "SCAN", "REVIEW"}
+            strong = confidence >= 0.95 or session.state in safe_states
             if strong:
                 return self._switch_language(
                     session,
@@ -1233,11 +1234,11 @@ class DialogueEngine:
         start_after: bool = False,
     ) -> TurnResult:
         if lang not in LANGS:
-            lang = "hi"
+            lang = DEFAULT_LANG
         session.lang = lang
         name = self.content.language_name(lang)
         key = "language_auto" if auto else "language_changed"
-        prefix = (self.content.strings[session.lang].get(key) or self.content.strings["hi"][key]).format(lang=name)
+        prefix = (self.content.strings[session.lang].get(key) or self.content.strings[DEFAULT_LANG][key]).format(lang=name)
         if start_after:
             session.transition("PROFILE")
             session.profile_index = 0

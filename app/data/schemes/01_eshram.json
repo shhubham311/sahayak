@@ -8,6 +8,7 @@
   "amount": "₹2,00,000",
   "name": {
     "hi": "ई-श्रम कार्ड",
+    "en": "E-Shram Card",
     "mr": "ई-श्रम कार्ड",
     "bn": "ই-শ্রম কার্ড",
     "ta": "இ-ஸ்ராம் அட்டை",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "₹2,00,000 तक दुर्घटना बीमा",
+    "en": "Accident insurance up to ₹2,00,000",
     "mr": "₹2,00,000 पर्यंत अपघात विमा",
     "bn": "₹2,00,000 পর্যন্ত দুর্ঘটনা বিমা",
     "ta": "₹2,00,000 வரை விபத்து காப்பீடு",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "do lakh rupaye tak ka durghatna bima",
+    "en": "two lakh rupees accident insurance",
     "mr": "don lakh rupaye paryant apghat vima",
     "bn": "dui lakh taka paryanto durghotona bima",
     "ta": "rendu lakh rupai varai vippattu kappeedu",

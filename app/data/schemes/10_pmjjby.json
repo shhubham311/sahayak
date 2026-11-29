@@ -8,6 +8,7 @@
   "amount": "₹2,00,000",
   "name": {
     "hi": "पीएम जीवन ज्योति बीमा",
+    "en": "PM Jeevan Jyoti Bima",
     "mr": "पीएम जीवन ज्योती विमा",
     "bn": "পিএম জীবন জ্যোতি বিমা",
     "ta": "பிஎம் ஜீவன் ஜோதி பீமா",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "₹2,00,000 का जीवन बीमा, साल में ₹436",
+    "en": "₹2,00,000 life insurance, ₹436 a year",
     "mr": "₹2,00,000 जीवन विमा, वर्षाला ₹436",
     "bn": "₹2,00,000 জীবন বিমা, বছরে ₹436",
     "ta": "₹2,00,000 ஆயுள் காப்பீடு, ஆண்டுக்கு ₹436",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "do lakh rupaye ka jeevan bima, saal mein chaar sau chhattis rupaye",
+    "en": "two lakh rupees life insurance, four hundred thirty six rupees a year",
     "mr": "don lakh rupaye jeevan vima, varshala chaar she chhattis rupaye",
     "bn": "dui lakh taka jibon bima, bochore char shôy chhattish taka",
     "ta": "rendu lakh rupai aayul kappeedu, aandukku naanooru muppathu aaru rupai",

@@ -8,6 +8,7 @@
   "amount": "₹3,000",
   "name": {
     "hi": "पीएम-श्रम योगी मानधन",
+    "en": "PM Shram Yogi Maandhan",
     "mr": "पीएम-श्रम योगी मानधन",
     "bn": "পিএম-শ্রম যোগী মন্দন",
     "ta": "பிஎம்-ஸ்ரம் யோகி மான்தன்",
@@ -15,6 +16,7 @@
   },
   "benefit": {
     "hi": "60 के बाद हर महीने ₹3,000 पेंशन",
+    "en": "₹3,000 pension every month after 60",
     "mr": "60 नंतर दरमहा ₹3,000 पेन्शन",
     "bn": "৬০ বছরের পরে মাসে ₹3,000 পেনশন",
     "ta": "60 வயதுக்குப் பிறகு மாதம் ₹3,000 ஓய்வூதியம்",
@@ -22,6 +24,7 @@
   },
   "benefit_speech": {
     "hi": "saath saal ke baad har mahine teen hazaar rupaye pension",
+    "en": "three thousand rupees pension every month after sixty",
     "mr": "saasht varshanantar dar mahina teen hazaar rupaye pension",
     "bn": "shaash bochorer pore mase teen hajar taka pension",
     "ta": "arupathu vayasukku piragu maadham moonru aayiram rupai oyvuudhiyam",
