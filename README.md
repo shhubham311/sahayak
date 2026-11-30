@@ -85,6 +85,17 @@ Quick checks if it still fails:
 - Chrome's Web Speech service needs internet access; if it returns `network`, use the text box (always available) or configure Sarvam STT.
 - If the mic is unavailable at all, the app shows a clear banner and focuses the text input so the demo can continue.
 
+### Brave browser — turn Shields off for this site
+
+Brave Shields can block browser Web Speech recognition and microphone requests even on HTTPS. If voice works in Chrome but not in Brave, this is a browser privacy setting, not an app fault.
+
+1. Click the **Brave Shields** icon to the left of the address bar.
+2. Turn **Shields off for this site** (`localhost:3000` or your Render hostname).
+3. Click the **lock icon → Site settings** and set **Microphone** and **Camera** to **Allow**.
+4. Hard reload with **Cmd/Ctrl + Shift + R**, then try the mic again.
+
+If you prefer not to change Shields, use Chrome for the voice demo or type in the text box, which is always available.
+
 ### Run tests
 
 ```bash
