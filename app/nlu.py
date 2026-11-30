@@ -140,7 +140,7 @@ _COMMAND_PHRASES = {
     "help": ["madad", "help", "sahayata", "sahay", "मदद", "मदत", "সাহায্য", "உதவி", "సహాయం"],
     "spell": ["spell", "spell karo", "akshar", "aksar", "letter", "अक्षर", "অক্ষর", "எழுத்து", "అక్షరం"],
     "keypad": ["keypad", "number pad", "numbers", "कीपैड", "कीपॅड", "কীপ্যাড", "கீபேடு", "కీప్యాడ్"],
-    "more": ["aur batao", "aur bata", "agla", "agla batao", "next", "more", "ajun sanga", "आगे", "और बताओ", "अजून सांगा", "আরও", "மேலும்", "ఇంకా"],
+    "more": ["aur batao", "aur bata", "agla", "agla batao", "next", "more", "ajun sanga", "आगे", "अगला", "पुढे", "और बताओ", "अजून सांगा", "আরও", "পরে", "மேலும்", "ఇంకా", "తర్వాత"],
     "apply": ["apply", "apply karo", "aavedan", "aavedan karo", "form bharo", "form bhar", "form", "आवेदन", "अर्ज", "फॉर्म", "আবেদন", "விண்ணப்ப", "దరఖాస్తు"],
     "submit": ["submit", "jama", "jama karo", "जमा", "জমা", "சமர்ப்பி", "సమర్పించు"],
     "scan": ["scan", "photo", "camera", "फोटो", "कैमरा", "স্ক্যান", "புகைப்படம்", "ఫోటో"],

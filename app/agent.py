@@ -160,9 +160,9 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "save_answer",
         "description": (
-            "Save one spoken answer to the form. Pass the field key and the "
-            "user's words. The tool validates the answer and returns the next "
-            "question, or a plain error to explain."
+            "Save one spoken answer to an authored scheme form. Pass the field "
+            "key and the user's words. This is disabled for photographed forms, "
+            "which are read-only guides."
         ),
         "parameters": {
             "type": "object",
@@ -192,8 +192,9 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "read_form_photo",
         "description": (
-            "Read the last form-photo analysis. It contains printed labels and "
-            "filled/blank flags only, never the written numbers."
+            "Read the last form photo as a read-only guide. It contains printed "
+            "labels, meanings, expected answers and filled/blank flags only, "
+            "never the written numbers."
         ),
         "parameters": {"type": "object", "properties": {}},
     },
@@ -266,6 +267,10 @@ class Agent:
         text = (text or "").strip()
         if not text:
             return self.engine.handle(session)
+        if session.form_id == "photo" and session.state == "FILL":
+            # The photographed form is a read-only guide.  The model must not
+            # treat the user's words as answers or invent form facts here.
+            return self.engine.handle(session, text)
         self._remember_language(session, text)
         messages: list[dict[str, Any]] = [
             *self._history(session),
@@ -334,12 +339,19 @@ class Agent:
         form = self.engine.form_state(session)
         if form.get("has_form"):
             current = (form.get("current") or {}).get("question") or "none"
-            form_line = (
-                f"id {session.form_id or 'none'}; "
-                f"title {session.form_title or 'unknown'}; "
-                f"{form.get('filled', 0)}/{form.get('total', 0)} filled; "
-                f"current: {current}"
-            )
+            if session.form_id == "photo":
+                form_line = (
+                    f"read-only photo guide; title {session.form_title or 'unknown'}; "
+                    f"line {form.get('guide_index', 0)}/{form.get('total', 0)}; "
+                    f"current: {current}"
+                )
+            else:
+                form_line = (
+                    f"id {session.form_id or 'none'}; "
+                    f"title {session.form_title or 'unknown'}; "
+                    f"{form.get('filled', 0)}/{form.get('total', 0)} filled; "
+                    f"current: {current}"
+                )
         else:
             form_line = "none"
         photo = ""
@@ -349,7 +361,8 @@ class Agent:
                 f"title {analysis.get('title') or 'unknown'}; "
                 f"type {analysis.get('form_type') or 'unknown'}; "
                 f"service {analysis.get('service') or 'unknown'}; "
-                f"summary {analysis.get('summary') or 'none'}"
+                f"summary {analysis.get('summary') or 'none'}; "
+                f"notes {analysis.get('notes') or 'none'}"
             )[:300]
         return f"""You are Sahayak, a warm, patient Indian woman helping someone discover government schemes and fill a form by voice. Your words are spoken aloud, so write natural speech, not an essay.
 
@@ -367,9 +380,10 @@ Facts and safety:
 - If the user gives several personal facts at once, call update_profile once with all of them.
 - Once you know their age, state, work and monthly income, call find_schemes straight away, even if a document question is still unanswered. Do not wait for every detail.
 - When the user names a scheme, call get_scheme before you answer, even if it was not in the matches.
-- When the user wants to apply or fill a form, call choose_scheme and start_form. When they answer a form question, call save_answer with the field key. After saving, call next_question or review_form.
-- A photographed form is the source of truth for the whole session. If a photo has been read, call read_form_photo before answering anything about that form. Ask only the blank fields it lists, in order. Never rename the form, switch to a bundled scheme form, add a document question, or ask for Aadhaar, bank or phone details that are not printed on the photo.
-- Do not call find_schemes, get_scheme, choose_scheme or start_form for a photo unless the user clearly asks to find or discuss a scheme by name. A photographed bank form is not automatically Jan Dhan, and a photographed form with land fields is not automatically PM Kisan.
+- When the user wants to apply or fill a form, call choose_scheme and start_form. When they answer an authored form question, call save_answer with the field key. After saving, call next_question or review_form.
+- A photographed form is a read-only guide, not a form to fill in the app. The user writes on the paper themselves. Explain what the printed form means, what the current line means and what kind of answer belongs there. Never ask them to speak an answer, and never store one.
+- If a photo has been read, call read_form_photo before answering anything about that form. Use only its labels, meanings and expected answers, in order. Never rename the form, switch to a bundled scheme form, add a document question, or ask for Aadhaar, bank or phone details that are not printed on the photo.
+- Do not call find_schemes, get_scheme, choose_scheme, start_form, save_answer or review_form for a photo guide unless the user clearly starts a different scheme task by name. A photographed bank form is not automatically Jan Dhan, and a photographed form with land fields is not automatically PM Kisan.
 - A form photo contains printed labels only. Never claim to see written numbers or read out an Aadhaar, account or phone number.
 - Never ask for OTP, PIN or password. Never say a form was submitted; the app cannot submit.
 - If the user says stop or wants to pause, acknowledge briefly and do not ask another question.
@@ -525,9 +539,10 @@ Current session:
                 "ok": True,
                 "form": form,
                 "note": (
-                    "Continue the photographed form only. Do not switch to a "
-                    "bundled scheme form unless the user explicitly asks for a "
-                    "different form."
+                    "Explain the photographed form only. This is a read-only "
+                    "guide: the user writes on the paper. Never save an answer "
+                    "or switch to a bundled scheme form unless the user "
+                    "explicitly asks for a different form."
                 ),
                 "next": (form or {}).get("current"),
             }
@@ -553,6 +568,12 @@ Current session:
     def _tool_save_answer(
         self, session: Session, args: dict[str, Any]
     ) -> dict[str, Any]:
+        if session.form_id == "photo":
+            return {
+                "ok": False,
+                "error": "photo_guide_read_only",
+                "message": "The user writes on the paper. Explain the line instead of saving an answer.",
+            }
         if not session.form_fields:
             return {"ok": False, "error": "no_form"}
         return self.engine.save_form_answer(
@@ -567,6 +588,13 @@ Current session:
         form = self.engine.form_state(session)
         if not form.get("has_form"):
             return {"ok": False, "error": "no_form"}
+        if session.form_id == "photo":
+            return {
+                "ok": True,
+                "read_only": True,
+                "next": form.get("current"),
+                "message": "Explain this printed line; the user writes it on the paper.",
+            }
         if not form.get("remaining"):
             return {
                 "ok": True,
@@ -584,6 +612,12 @@ Current session:
     def _tool_review_form(
         self, session: Session, args: dict[str, Any]
     ) -> dict[str, Any]:
+        if session.form_id == "photo":
+            return {
+                "ok": True,
+                "read_only": True,
+                "message": "There is nothing to review in the app. Tell the user to check the paper form before submitting it at the counter.",
+            }
         return self.engine.review_form(session)
 
     def _tool_read_form_photo(
@@ -593,42 +627,52 @@ Current session:
         if not analysis:
             return {"ok": False, "error": "no_photo"}
         state = self.engine.form_state(session)
-        questions = {
-            item["key"]: item["question"]
+        fields = [
+            {
+                "key": item.get("key", ""),
+                "label": item.get("label", ""),
+                "meaning": item.get("meaning", item.get("explain", "")),
+                "expected": item.get("expected", ""),
+                "filled": bool(item.get("filled")),
+                "blank": not bool(item.get("filled")),
+                "required": bool(item.get("required")),
+            }
             for item in state.get("fields", [])
-        }
-        fields = []
-        blank_number = 0
-        for item in analysis.get("fields") or []:
-            if not item.get("label"):
-                continue
-            blank = item.get("filled") is not True
-            if blank:
-                blank_number += 1
-            key = f"photo_{blank_number}" if blank and session.form_id == "photo" else ""
-            fields.append(
+            if item.get("label")
+        ]
+        if not fields:
+            fields = [
                 {
-                    "key": key if session.form_id == "photo" else "",
+                    "key": "",
                     "label": item.get("plain") or item.get("label", ""),
-                    "original": item.get("label", ""),
-                    "question": questions.get(key, ""),
+                    "meaning": item.get("plain") or item.get("label", ""),
+                    "expected": item.get("expected", ""),
                     "filled": bool(item.get("filled")),
-                    "blank": blank,
+                    "blank": item.get("filled") is not True,
                     "required": bool(item.get("required")),
                 }
-            )
+                for item in analysis.get("fields") or []
+                if item.get("label")
+            ]
         return {
             "ok": True,
             "form_id": session.form_id or "",
+            "read_only": session.form_id == "photo",
             "title": analysis.get("title", ""),
             "form_type": analysis.get("form_type", ""),
             "service": analysis.get("service", ""),
             "summary": analysis.get("summary", ""),
             "notes": analysis.get("notes", ""),
+            "current": state.get("current"),
+            "guide_index": state.get("guide_index", 0),
             "fields": fields,
             "filled": sum(1 for item in fields if item["filled"]),
             "blank": sum(1 for item in fields if item["blank"]),
             "total": len(fields),
+            "note": (
+                "Explain the current line from this photo. The user writes the "
+                "answer on the paper; never store or ask for an answer here."
+            ),
         }
 
     def _tool_set_language(

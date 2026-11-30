@@ -31,10 +31,28 @@ def _analysis_payload() -> str:
             "language": "English",
             "summary": "This is an e-Shram form. Check it at the counter.",
             "fields": [
-                {"label": "1. Full name:", "plain": "Write your full name.", "filled": False, "required": True},
-                {"label": "2. Aadhaar:", "plain": "Write your Aadhaar number.", "filled": True, "required": False},
+                {
+                    "label": "1. Full name:",
+                    "plain": "The applicant's name",
+                    "expected": "Your full name",
+                    "filled": False,
+                    "required": True,
+                },
+                {
+                    "label": "2. Aadhaar:",
+                    "plain": "Aadhaar number",
+                    "expected": "Your 12-digit Aadhaar number",
+                    "filled": True,
+                    "required": False,
+                },
                 {"label": "", "plain": "ignored", "filled": False, "required": False},
-                {"label": "3. " + "x" * 200, "plain": "y" * 300, "filled": "yes", "required": "yes"},
+                {
+                    "label": "3. " + "x" * 200,
+                    "plain": "y" * 300,
+                    "expected": "z" * 300,
+                    "filled": "yes",
+                    "required": "yes",
+                },
             ],
             "notes": "No fee.",
         },
@@ -58,10 +76,12 @@ def test_form_reader_returns_only_labels_and_filled_flags(settings, monkeypatch)
     assert len(result["fields"]) == 3
     assert result["fields"][0] == {
         "label": "1. Full name:",
-        "plain": "Write your full name.",
+        "plain": "The applicant's name",
+        "expected": "Your full name",
         "filled": False,
         "required": True,
     }
+    assert len(result["fields"][2]["expected"]) <= 200
     assert result["fields"][1]["filled"] is True
     assert result["fields"][2]["filled"] is False  # non-boolean is not trusted
     assert len(result["fields"][2]["label"]) <= 160
@@ -70,9 +90,11 @@ def test_form_reader_returns_only_labels_and_filled_flags(settings, monkeypatch)
     body = request["json"]
     assert body["contents"][0]["parts"][1]["inline_data"]["mime_type"] == "image/png"
     assert body["generationConfig"]["responseMimeType"] == "application/json"
-    assert "e-Shram" not in body["contents"][0]["parts"][0]["text"]
-    assert "photograph is the only source" in body["contents"][0]["parts"][0]["text"]
-    assert "Never transcribe Aadhaar" in body["contents"][0]["parts"][0]["text"]
+    prompt = body["contents"][0]["parts"][0]["text"]
+    assert "e-Shram" not in prompt
+    assert "photograph is the only source" in prompt
+    assert "what kind of answer belongs in that space" in prompt
+    assert "Never transcribe Aadhaar" in prompt
 
 
 def test_form_reader_requires_a_key(settings):
@@ -103,8 +125,20 @@ def test_scan_route_uses_vision_analysis(api_client, sample_form_bytes: bytes, m
                 "language": "English",
                 "summary": "This form is for e-Shram.",
                 "fields": [
-                    {"label": "Full name", "plain": "Your name", "filled": False, "required": True},
-                    {"label": "Age", "plain": "Your age", "filled": True, "required": False},
+                    {
+                        "label": "Full name",
+                        "plain": "Your name",
+                        "expected": "Your full name",
+                        "filled": False,
+                        "required": True,
+                    },
+                    {
+                        "label": "Age",
+                        "plain": "Your age in years",
+                        "expected": "Your age as a number",
+                        "filled": True,
+                        "required": False,
+                    },
                 ],
                 "notes": "",
             }
@@ -123,6 +157,8 @@ def test_scan_route_uses_vision_analysis(api_client, sample_form_bytes: bytes, m
     assert payload["scan"]["form"]["fields"][0]["label"] == "Full name"
     assert payload["turn"]["state"] == "FILL"
     assert payload["turn"]["ui"]["form"]["ocr"]["fields"][0]["label"] == "Your name"
+    assert payload["turn"]["ui"]["form"]["ocr"]["fields"][0]["expected"] == "Your full name"
+    assert payload["turn"]["ui"]["form"]["read_only"] is True
     assert "I read your form" in payload["turn"]["say"]
     assert "Full name" in payload["turn"]["say"]
     assert payload["turn"]["ui"]["form"]["title"] == "SAMPLE FORM"

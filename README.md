@@ -2,11 +2,25 @@
 
 **Talk. Match. Fill. Submit it yourself.**
 
-Sahayak is a hackathon prototype for a low-bandwidth PWA that helps low-literacy users in India discover government schemes and fill forms by speaking. It defaults to English and also supports Hindi/Hinglish, Marathi, Bengali, Tamil and Telugu. The assistant detects the language you speak and replies in it; you can also switch explicitly with “speak Hindi” / “हिंदी में बोलो”. It can listen hands-free, answer in a natural Indian voice, and read a photographed form aloud before guiding the user field by field.
+Sahayak is a hackathon prototype for a low-bandwidth PWA that helps low-literacy users in India discover government schemes and understand forms by speaking. It defaults to English and also supports Hindi/Hinglish, Marathi, Bengali, Tamil and Telugu. The assistant detects the language you speak and replies in it; you can also switch explicitly with “speak Hindi” / “हिंदी में बोलो”. It can listen hands-free, answer in a natural Indian voice, guide an authored form field by field, and read a photographed form aloud as a guide while the user fills the paper themselves.
 
-The conversation is run by a tool-using agent, so the user can talk naturally instead of following a fixed script. The agent can call the eligibility rules, read a named scheme, open a checklist, fill a form answer by answer, or explain a photo at any time. Gemini is the fast default; a local open-source Qwen model can be selected through Ollama. The rules engine remains the only source of eligibility, amounts, documents and scheme facts. Gemini voice, vision OCR and plain-language replies are optional and require a server-side API key; natural speech uses free Edge neural voices and always falls back to the device voice.
+The conversation is run by a tool-using agent, so the user can talk naturally instead of following a fixed script. The agent can call the eligibility rules, read a named scheme, open a checklist, guide an authored form answer by answer, or explain a photographed form read-only at any time. Gemini is the fast default; a local open-source Qwen model can be selected through Ollama. The rules engine remains the only source of eligibility, amounts, documents and scheme facts. Gemini voice, vision OCR and plain-language replies are optional and require a server-side API key; natural speech uses free Edge neural voices and always falls back to the device voice.
 
 The assistant never guesses eligibility, amounts or “latest” news. Eligibility is decided by a deterministic rules engine over reviewed JSON. No API key is needed to start.
+
+## Prototype scope — a simple example of the future app
+
+This repository is a **working prototype, not a complete welfare platform**. The bundled catalogue is a deliberately small, reviewed sample of schemes so the voice flow can be demonstrated end to end. India has many more central and state schemes, and their rules, amounts, documents and dates change often. The “top 3 schemes” shown in the demo are the best matches from that sample, not a claim that only three schemes exist.
+
+Many changes and updates are planned for the full product:
+
+- a much larger, versioned scheme catalogue with an official, validated feed and district/state rules;
+- more Indian languages and dialects, with field feedback to improve wording;
+- durable sessions, authenticated CSC/Anganwadi partner workflows and audit trails;
+- more form templates and better photographed-form explanations, still with user-written answers;
+- offline/local model options, lower-cost voice pipelines and stronger privacy controls.
+
+The prototype keeps all facts and rules in reviewed JSON and deterministic Python, so new schemes and features can be added without retraining the agent.
 
 **Live demo (HTTPS):** https://cursor-resistance-meet-daily.trycloudflare.com
 
@@ -69,10 +83,10 @@ Quick checks if it still fails:
 ## What the demo shows
 
 1. **One big mic, hands-free by default.** Tap once and keep talking: after each reply the assistant listens again. When you pause or say “stop” / “रुको” / “थांबा” / “நிறுத்து” / “ఆపు”, it goes back to wake mode and waits for you to call **“Sahayak”** (or **“सहायक”** in an Indian language). Saying just the wake word re-speaks the pending question and continues the same conversation — profile, matched scheme and form answers stay put until the app is closed or data is deleted. You do not need to tap the mic again. Toggling Hands-free or Natural voice while a reply is playing never cuts that reply off. Hands-free can still be switched off for push-to-talk.
-2. **A conversation, not a script.** Say what you need in your own words. The agent asks one short question at a time, remembers earlier answers, and can switch between finding schemes, explaining a scheme and filling a form. The same session can handle “I am a farmer from Bihar”, “what is PM Kisan?”, “fill this form”, or “what does this paper say?”.
-3. **Top 3 schemes.** For the demo profile (Sunita, 38, domestic helper, Pune, ₹8,000 income) the matches are Ayushman Bharat, e-Shram and PM-SYM.
-4. **Explain → checklist → scan → fill → review.** One scheme at a time; max 4 documents; where to go; free warning; photo checks; voice fill; masked review.
-5. **Camera is always available.** The **📷 Form photo** button sits under the mic in every state, so the user can photograph any form at any time, not only when the script reaches a scan step. Gemini Vision returns the printed title, form type, service/department, field labels, a one-line summary and which fields are already filled. The photographed form is authoritative: Sahayak opens a form made only from that photo's blank fields, keeps the printed title, and does not rename it to a bundled scheme or ask Aadhaar/bank questions that are not printed there. Written Aadhaar, account and phone values are never returned to the app.
+2. **A conversation, not a script.** Say what you need in your own words. The agent asks one short question at a time, remembers earlier answers, and can switch between finding schemes, explaining a scheme and guiding an authored form. Photographed forms are different: they are explained read-only while the user writes on the paper. The same session can handle “I am a farmer from Bihar”, “what is PM Kisan?”, “fill this form”, or “what does this paper say?”.
+3. **Top 3 matches from a sample catalogue.** For the demo profile (Sunita, 38, domestic helper, Pune, ₹8,000 income) the matches are Ayushman Bharat, e-Shram and PM-SYM. This illustrates ranking; the future app will cover many more schemes and locations.
+4. **Explain → checklist → scan → guide → review.** One scheme at a time; max 4 documents; where to go; free warning; photo checks; voice guidance for authored forms; masked review. A photographed form stays read-only: say “next”, “meaning”, “repeat” or “back” while you fill the physical paper.
+5. **Camera is always available.** The **📷 Form photo** button sits under the mic in every state, so the user can photograph any form at any time, not only when the script reaches a scan step. Gemini Vision returns the printed title, form type, service/department, field labels, a one-line summary, what each line means, what kind of answer belongs in it and which fields are already filled. The photographed form is authoritative: Sahayak becomes a read-only guide. It explains what the form is for and each line in order, then waits for “next”; the user writes the answers on the paper themselves. It does not collect answers, rename the form to a bundled scheme, or ask for Aadhaar/bank details that are not printed there. Written Aadhaar, account and phone values are never returned to the app.
 6. **Commands anytime:** `dobara bolo`, `dheere`, `matlab kya`, `peeche jao`, `ruko`.
 7. **Updates on request:** “नई योजना बताओ” reads the dated bundled catalog, or a validated live feed if configured.
 8. **Privacy:** Aadhaar, bank account, mobile and ration numbers are masked on screen. No OTP/PIN is requested. **The app never submits a form.** Delete data ends the session.
@@ -96,10 +110,10 @@ app/content.py        Loads + validates all authored JSON; catalog views; feed a
 app/updates.py        Dated catalog, optional validated feed, stale warnings
 app/scan.py           PIL blur/glare/dark/crop checks + optional Tesseract OCR
 app/voice.py          Edge/Gemini neural speech with an in-memory audio cache
-app/vision.py         Gemini Vision form reader (labels + filled/blank only)
+app/vision.py         Gemini Vision form reader (labels, meanings, expected answers + filled/blank only)
 app/gemini.py         Optional speech transcription and reply simplification
 app/sessions.py       TTL/LRU in-memory sessions; no disk writes
-app/data/             12 schemes, 19 form fields, 6 language packs, catalog
+app/data/             12 sample schemes, 19 form fields, 6 language packs, catalog
 tools/make_assets.py  Regenerates icons, sample form and pitch deck PDF
 tools/make_cert.py    Generates a localhost TLS certificate for mic access
 tools/make_demo_video.py  Regenerates the silent demo explainer MP4
@@ -113,7 +127,7 @@ docs/                 Pitch deck PDF, demo script, sample feed
 - **No invented freshness.** Without `SCHEME_FEED_URL`, replies say “verified as of YYYY-MM-DD” and point to the official portal. With a feed, the whole payload is validated before being applied; a bad feed rolls back.
 - **Natural voice, graceful fallback.** Replies are spoken by Edge neural voices when the server can reach them, then Gemini TTS, then the browser voice. MP3 chunks are streamed so the first words play as soon as they arrive; repeated lines come from a small in-memory cache. The browser voice always works offline. Speech is never required to use the app.
 - **Spoken language is the interface language.** When the agent hears a different language, `ui.lang` changes the selector, all labels and the listening language together, and stays there until the user speaks or selects another language. Language packs are warmed in the background so this switch is immediate.
-- **The photo is read, not the numbers.** Gemini Vision returns only the printed title, form type, service/department, labels, summary and filled/blank flags. Written Aadhaar, account or phone values are excluded by the prompt and never returned by the API. The guide asks only blank fields from that photo; it never switches to a predetermined scheme form. Tesseract remains a local quality/OCR fallback.
+- **The photo is read, not the numbers.** Gemini Vision returns only the printed title, form type, service/department, labels, meanings, expected answer kinds, summary and filled/blank flags. Written Aadhaar, account or phone values are excluded by the prompt and never returned by the API. The read-only guide explains the photographed form line by line while the user writes on the paper; it never stores an answer or switches to a predetermined scheme form. Tesseract remains a local quality/OCR fallback.
 - **Deterministic decisions.** Gemini can transcribe, read a form and simplify wording, but cannot select schemes, decide eligibility, or create amounts/documents.
 - **Memory only.** Sessions live in a TTL/LRU map. Aadhaar is never logged. Responses are `Cache-Control: no-store`.
 - **Single worker.** The in-memory store is intentionally process-local; Docker runs one uvicorn worker.
@@ -154,7 +168,7 @@ curl -X POST http://localhost:3000/api/tts \
   --output reply.mp3
 ```
 
-No raw OCR text, full Aadhaar, account number, phone number or utterance is returned in a UI caption. The scan response includes a `form` object with printed labels and filled/blank flags only; it never includes the written values.
+No raw OCR text, full Aadhaar, account number, phone number or utterance is returned in a UI caption. The scan response includes a read-only `form` object with printed labels, meanings, expected answer kinds and filled/blank flags only; it never includes the written values.
 
 ---
 
@@ -217,7 +231,7 @@ Copy `.env.example` to `.env` or pass variables to Docker Compose. **Everything 
 | `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | Open-source local model |
 | `OLLAMA_TIMEOUT_SECONDS` | `60` | Local model timeout |
 | `VISION_ENABLED` | `true` | Read form photos with Gemini Vision when a key is set |
-| `GEMINI_VISION_MODEL` | `gemini-3.5-flash-lite` | Vision model; returns labels and filled/blank flags only |
+| `GEMINI_VISION_MODEL` | `gemini-3.5-flash-lite` | Vision model; returns labels, meanings, expected answers and filled/blank flags only |
 | `GEMINI_VISION_TIMEOUT_SECONDS` | `30` | Form-reading timeout |
 | `TTS_ENABLED` | `true` | Use server neural speech; browser voice is the fallback |
 | `TTS_TIMEOUT_SECONDS` | `12` | Edge/Gemini speech timeout |
@@ -266,4 +280,4 @@ If GitHub CLI is unavailable, create the repository on github.com and use the pr
 - **Full submission notes:** `submission/README.md`.
 - `app/` — Python backend, agent, rules, voice, vision and authored content
 - `web/` — voice-first PWA with offline shell
-- `tests/` — 237 pytest checks for rules, dialogue, privacy, scan, agent, feed and API
+- `tests/` — 241 pytest checks for rules, dialogue, privacy, scan, agent, feed and API

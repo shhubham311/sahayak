@@ -1,9 +1,9 @@
 """Read a photographed government form with Gemini Vision.
 
-The model is only allowed to transcribe visible labels and say whether a field
-is filled.  It never returns the written values (Aadhaar, account numbers,
-phone numbers) to the app.  The result is used to explain the form in simple
-language and to start the guided voice fill.
+The model is only allowed to describe visible lines and say whether a field is
+filled.  It never returns the written values (Aadhaar, account numbers, phone
+numbers) to the app.  The result is used to explain the form line by line while
+the user writes the answers on the paper themselves.
 """
 
 from __future__ import annotations
@@ -53,9 +53,10 @@ class FormReader:
         language = LANGUAGE_NAMES.get(lang, "Hindi")
         prompt = (
             "You read photos of printed Indian forms for a voice assistant. "
-            "The user has limited schooling. Read only what is visible; never guess. "
-            "Do not map the photo to a known government scheme, and do not use any "
-            "context from the conversation. The photograph is the only source.\n\n"
+            "The user has limited schooling and will write the form by hand. "
+            "Read only what is visible; never guess. Do not map the photo to a "
+            "known government scheme, and do not use any conversation context. "
+            "The photograph is the only source.\n\n"
             "Return JSON only, matching the schema.\n"
             "- title: copy the printed form title exactly, or an empty string if no title is visible.\n"
             "- form_type: the printed kind of form, such as application, registration or rating. "
@@ -64,10 +65,14 @@ class FormReader:
             "- language: the main printed language.\n"
             f"- summary: one short sentence in {language} saying what this form is for. "
             "Use only visible words. If unsure, say the user should check at the counter.\n"
-            "- fields: up to 15 fields in reading order. For each field:\n"
+            "- fields: up to 15 printed blanks, questions or instruction lines in reading order. "
+            "Include already-filled lines so they can be explained too. For each item:\n"
             "  - label: the printed label exactly as seen.\n"
-            f"  - plain: a very simple explanation in {language}, at most 12 words, "
-            "of what to write there. Do not add facts that are not on the form.\n"
+            f"  - plain: a very simple meaning in {language}, at most 12 words, of what that "
+            "line is asking. Do not add facts that are not on the form.\n"
+            f"  - expected: what kind of answer belongs in that space, in {language}, at most "
+            "12 words. Describe the kind of answer only. Never invent a person's name, "
+            "number or address. If unclear, say to write what the form asks for.\n"
             "  - filled: true only if an answer is visibly written in the answer space.\n"
             "  - required: true only if the form marks the field as required.\n"
             "- notes: any visible fee, warning, or counter instruction; otherwise empty.\n\n"
@@ -108,13 +113,17 @@ class FormReader:
                                 "properties": {
                                     "label": {"type": "STRING"},
                                     "plain": {"type": "STRING"},
+                                    "expected": {"type": "STRING"},
                                     "filled": {"type": "BOOLEAN"},
                                     "required": {"type": "BOOLEAN"},
                                 },
-                                "required": ["label", "plain", "filled", "required"],
+                                "required": [
+                                    "label", "plain", "expected", "filled", "required"
+                                ],
                                 "propertyOrdering": [
                                     "label",
                                     "plain",
+                                    "expected",
                                     "filled",
                                     "required",
                                 ],
@@ -181,10 +190,12 @@ class FormReader:
                 if not label:
                     continue
                 plain = _clean(item.get("plain"), 200) or label
+                expected = _clean(item.get("expected"), 200)
                 fields.append(
                     {
                         "label": label,
                         "plain": plain,
+                        "expected": expected,
                         "filled": item.get("filled") is True,
                         "required": item.get("required") is True,
                     }

@@ -4,7 +4,7 @@
 
 **Who has the problem.** Low-literacy and first-time welfare applicants in India cannot comfortably read scheme portals, eligibility rules, document checklists or long application forms. They often depend on a middleman, miss schemes they qualify for, or abandon a form halfway because they cannot understand a field.
 
-**What we built.** Sahayak is a voice-first prototype in six Indian languages (English, Hindi, Marathi, Bengali, Tamil, Telugu). Users speak naturally; the assistant replies in speech and on screen. It finds schemes, explains one at a time, builds a short document checklist, reads a photographed form, and fills answers by voice.
+**What we built.** Sahayak is a voice-first prototype in six Indian languages (English, Hindi, Marathi, Bengali, Tamil, Telugu). Users speak naturally; the assistant replies in speech and on screen. It finds schemes, explains one at a time, builds a short document checklist, guides authored forms by voice, and explains a photographed form read-only while the user writes on the paper.
 
 **Trust boundary.** Eligibility, amounts, documents and scheme facts come from reviewed local rules JSON, never from the language model. The assistant masks Aadhaar, bank and phone numbers in review, never asks for OTP/PIN/password, and never claims a form was submitted.
 
@@ -26,7 +26,7 @@
 
 **AI models.** Gemini 3.5 Flash Lite is the fast default tool-using agent. It can call 14 deterministic tools: update profile, find schemes, explain a scheme, choose a scheme, start/open/review a form, save an answer, read a form photo, set language or speed, load a demo, and fetch catalog updates.
 
-**Vision.** Gemini Vision reads only printed field labels and filled/blank status from a form photo. Written Aadhaar, account and phone values are excluded from the response. Tesseract OCR remains a local fallback.
+**Vision.** Gemini Vision reads only printed field labels, what each line means, what kind of answer belongs there, and filled/blank status from a form photo. Written Aadhaar, account and phone values are excluded from the response. The photo session never stores an answer. Tesseract OCR remains a local fallback.
 
 **Facts and rules.** All scheme facts live in reviewed JSON and deterministic Python rules. The model is allowed to choose a tool and phrase a reply, but it is not allowed to invent an eligibility rule, amount or document.
 
@@ -34,13 +34,13 @@
 
 ## 4. What if a dependency gets costly or stops working
 
-**No key, no problem.** The app starts with no `.env` and no secret key. Capabilities show `key_not_set`; the authored dialogue engine still answers, finds schemes and fills forms.
+**No key, no problem.** The app starts with no `.env` and no secret key. Capabilities show `key_not_set`; the authored dialogue engine still answers, finds schemes and guides forms.
 
 **Expensive or rate-limited APIs.** Switch `AGENT_PROVIDER` to `ollama` for local tool calling, keep Edge/browser voices, and disable Gemini Vision to use local Tesseract. The rules engine and all scheme content are local and free.
 
 **Speech service failure.** If browser recognition returns a network error, the app offers Gemini transcription once, then falls back to typing. If natural TTS fails, browser speech takes over. The user is never left with a dead mic or a silent screen.
 
-**Model hallucination.** Deterministic tools are the source of truth. Prompts forbid submitting claims and sensitive data. Tests cover privacy, rules, language persistence, photo-grounded forms and offline fallback; 237 tests pass.
+**Model hallucination.** Deterministic tools are the source of truth. Prompts forbid submitting claims and sensitive data. Tests cover privacy, rules, language persistence, photo-grounded read-only guides and offline fallback; 241 tests pass.
 
 ## 5. Launch plan
 
@@ -52,4 +52,4 @@
 
 **Growth metric.** Weekly assisted sessions, repeat users, scheme-match-to-form-start rate, and form completion without staff intervention.
 
-**Prototype scope.** This is a working demo, not a production welfare platform. The full version will add authenticated partner workflows, durable sessions, scheme-feed governance and field feedback loops.
+**Prototype scope.** This is a simple example of a future app, not a production welfare platform. The bundled catalogue is a small reviewed sample of 12 schemes; India has many more central and state schemes, and future versions will add a much larger validated catalogue. Planned updates also include authenticated partner workflows, durable sessions, district/state rules, more languages and dialects, more form guides, better photographed-form explanations and field feedback loops.

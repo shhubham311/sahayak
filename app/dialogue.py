@@ -177,6 +177,8 @@ class DialogueEngine:
         if session.state == "SCAN":
             return self._handle_scan_text(session, text)
         if session.state == "FILL":
+            if session.form_id == "photo":
+                return self._handle_photo_guide(session, text)
             return self._handle_fill(session, text)
         if session.state == "REVIEW":
             return self._handle_review(session, text)
@@ -233,6 +235,13 @@ class DialogueEngine:
             "repeat", "slower", "meaning", "back", "stop", "help", "privacy",
             "otp", "language", "updates", "start", "bye",
         }
+        if session.form_id == "photo" and session.state == "FILL":
+            # A photographed form is read aloud, not filled in the app.  Only
+            # navigation and explanation commands make sense here.
+            return intent in {
+                "repeat", "slower", "meaning", "back", "stop", "help", "privacy",
+                "otp", "language", "updates", "start", "bye", "more",
+            }
         if intent in always:
             return True
         if session.state == "PROFILE":
@@ -252,6 +261,11 @@ class DialogueEngine:
         return False
 
     def _handle_command(self, session: Session, intent: str, text: str) -> TurnResult | None:
+        photo_guide = session.form_id == "photo" and session.state == "FILL"
+        if intent == "repeat" and photo_guide:
+            return self._repeat_photo_item(session)
+        if intent == "more" and photo_guide:
+            return self._next_photo_item(session)
         if intent == "repeat":
             return self._repeat(session)
         if intent == "slower":
@@ -348,6 +362,8 @@ class DialogueEngine:
                 _join(self._t(session, "field_explain", explain=hint), question),
                 prompt=question,
             )
+        if session.form_id == "photo" and session.state == "FILL":
+            return self._repeat_photo_item(session, detailed=True)
         if session.state == "FILL":
             field = self._current_field(session)
             if field:
@@ -418,6 +434,20 @@ class DialogueEngine:
                 _join(self._t(session, "back_done"), self._checklist_text(session), self._t(session, "scan_cta")),
                 prompt=self._t(session, "scan_cta"),
             )
+        if session.form_id == "photo" and session.state == "FILL":
+            if session.form_fields:
+                session.field_index = max(0, session.field_index - 1)
+                return self._result(
+                    session,
+                    _join(
+                        self._t(session, "photo_guide_back"),
+                        self._photo_item_text(session),
+                        self._t(session, "photo_guide_next_prompt"),
+                    ),
+                    prompt=self._t(session, "photo_guide_next_prompt"),
+                    options=self._photo_guide_options(session),
+                    input_override=self._photo_guide_input(session),
+                )
         if session.state == "FILL":
             previous = self._previous_answered_index(session)
             if previous is not None:
@@ -1482,20 +1512,17 @@ class DialogueEngine:
     def ensure_photo_form(
         self, session: Session, analysis: dict[str, Any], *, source: str = "scan"
     ) -> dict[str, Any]:
-        """Open a form built only from labels that were actually photographed.
+        """Open a read-only guide built from lines actually visible in the photo.
 
-        The app does not guess a scheme, copy a bundled checklist, or prefill a
-        Aadhaar question from its own guide here.  Every question comes from a
-        blank field on the photographed form; already-filled fields are shown in
-        the UI but are never asked again because their written values are not
-        available to the app.
+        The app does not guess a scheme, copy a bundled checklist, or ask the
+        user to speak answers here.  Every item comes from a printed line on the
+        photographed form.  The user writes the answers on the paper; the app
+        only explains what each line means and what belongs in it.
         """
-        blanks = [
+        items = [
             item
             for item in (analysis.get("fields") or [])
-            if isinstance(item, dict)
-            and item.get("label")
-            and item.get("filled") is not True
+            if isinstance(item, dict) and item.get("label")
         ][:15]
         session.selected_scheme = None
         session.checklist = None
@@ -1504,7 +1531,7 @@ class DialogueEngine:
         session.form_analysis = analysis
         session.photo_fields = {}
         session.form_fields = []
-        for index, item in enumerate(blanks, start=1):
+        for index, item in enumerate(items, start=1):
             key = f"photo_{index}"
             session.photo_fields[key] = self._photo_field(item)
             session.form_fields.append(key)
@@ -1521,54 +1548,177 @@ class DialogueEngine:
     def photo_scan_result(
         self, session: Session, analysis: dict[str, Any], *, source: str = "scan"
     ) -> TurnResult:
-        """Describe the photographed form and ask its first blank field."""
+        """Explain the photographed form and its first printed line."""
         form = self.ensure_photo_form(session, analysis, source=source)
-        total = len(
-            [item for item in (analysis.get("fields") or []) if item.get("label")]
-        )
-        blanks = int(form.get("total") or 0)
+        total = int(form.get("total") or 0)
         parts = [self._t(session, "form_read_ok", n=total)]
         title = str(analysis.get("title") or "").strip()
         if title:
             parts.append(title + ".")
-        if blanks:
-            key = "photo_blanks_found" if blanks == 1 else "photo_blanks_found_plural"
-            parts.append(self._t(session, key, n=blanks))
-            parts.append(self._t(session, "photo_only_blanks"))
-        else:
-            parts.append(self._t(session, "photo_all_filled"))
-        current = form.get("current")
-        if current:
-            parts.append(str(current.get("question") or ""))
-        say = _join(*parts)
+        summary = str(analysis.get("summary") or "").strip()
+        if summary:
+            parts.append(summary)
+        parts.append(self._t(session, "photo_guide_yourself"))
+        parts.append(self._photo_item_text(session))
+        parts.append(self._t(session, "photo_guide_next_prompt"))
+        return self._result(
+            session,
+            _join(*parts),
+            prompt=self._t(session, "photo_guide_next_prompt"),
+            options=self._photo_guide_options(session),
+            input_override=self._photo_guide_input(session),
+        )
+
+    def _photo_item_text(self, session: Session, index: int | None = None) -> str:
+        """Speak one photographed line: what it says, means and expects."""
+        if not session.form_fields:
+            return self._t(session, "photo_guide_empty")
+        position = session.field_index if index is None else index
+        position = max(0, min(position, len(session.form_fields) - 1))
+        field = self.field(session, session.form_fields[position])
+        parts = [
+            self.content.loc(field["question"], session.lang),
+            self.content.loc(field["explain"], session.lang),
+        ]
+        if field.get("filled"):
+            parts.append(self._t(session, "photo_guide_already"))
+        return _join(*parts)
+
+    def _handle_photo_guide(self, session: Session, text: str) -> TurnResult:
+        """Never save spoken words as form answers during a photo guide."""
+        say = _join(
+            self._t(session, "photo_guide_not_saved"),
+            self._photo_item_text(session),
+            self._t(session, "photo_guide_next_prompt"),
+        )
         return self._result(
             session,
             say,
-            prompt=str(current.get("question") or "") if current else "",
+            prompt=self._t(session, "photo_guide_next_prompt"),
+            options=self._photo_guide_options(session),
+            input_override=self._photo_guide_input(session),
         )
 
+    def _repeat_photo_item(self, session: Session, *, detailed: bool = False) -> TurnResult:
+        say = _join(
+            self._photo_item_text(session),
+            self._t(session, "photo_guide_next_prompt"),
+        )
+        return self._result(
+            session,
+            say,
+            prompt=self._t(session, "photo_guide_next_prompt"),
+            options=self._photo_guide_options(session),
+            input_override=self._photo_guide_input(session),
+        )
+
+    def _next_photo_item(self, session: Session) -> TurnResult:
+        if not session.form_fields:
+            return self._result(
+                session,
+                self._t(session, "photo_guide_empty"),
+                prompt=self._t(session, "photo_guide_empty"),
+            )
+        if session.field_index + 1 >= len(session.form_fields):
+            session.field_index = len(session.form_fields) - 1
+            say = self._t(session, "photo_guide_done")
+            notes = str((session.form_analysis or {}).get("notes") or "").strip()
+            if notes:
+                say = _join(say, self._t(session, "photo_guide_notes", notes=notes))
+            return self._result(
+                session,
+                say,
+                prompt=self._t(session, "photo_guide_done"),
+                options=self._photo_guide_options(session, done=True),
+                input_override=self._photo_guide_input(session),
+            )
+        session.field_index += 1
+        say = _join(
+            self._t(session, "photo_guide_next"),
+            self._photo_item_text(session),
+            self._t(session, "photo_guide_next_prompt"),
+        )
+        return self._result(
+            session,
+            say,
+            prompt=self._t(session, "photo_guide_next_prompt"),
+            options=self._photo_guide_options(session),
+            input_override=self._photo_guide_input(session),
+        )
+
+    @staticmethod
+    def _photo_guide_input(session: Session) -> dict[str, Any]:
+        return {"mode": "actions", "keypad": False, "options": []}
+
+    def _photo_guide_options(
+        self, session: Session, *, done: bool = False
+    ) -> list[dict[str, Any]]:
+        options = [
+            {
+                "label": self._t(session, "photo_guide_button_next"),
+                "kind": "say",
+                "value": self._t(session, "photo_guide_cmd_next"),
+            },
+            {
+                "label": self._t(session, "photo_guide_button_meaning"),
+                "kind": "say",
+                "value": self._t(session, "photo_guide_cmd_meaning"),
+            },
+            {
+                "label": self._t(session, "photo_guide_button_repeat"),
+                "kind": "say",
+                "value": self._t(session, "photo_guide_cmd_repeat"),
+            },
+        ]
+        if done or session.field_index > 0:
+            options.append(
+                {
+                    "label": self._t(session, "photo_guide_button_back"),
+                    "kind": "action",
+                    "action": {"type": "back"},
+                }
+            )
+        return options
+
     def _photo_field(self, item: dict[str, Any]) -> dict[str, Any]:
-        """Turn one photographed label into a safe, usable form field."""
+        """Turn one photographed line into a safe explanation, not an answer."""
         label = " ".join(str(item.get("label") or "").split())[:120]
-        plain = " ".join(str(item.get("plain") or "").split())[:200] or label
-        canonical = self._canonical_photo_field(f"{label} {plain}")
+        meaning = " ".join(str(item.get("plain") or "").split())[:200] or label
+        expected = " ".join(str(item.get("expected") or "").split())[:200]
+        canonical = self._canonical_photo_field(f"{label} {meaning}")
         base = dict(self.content.field(canonical)) if canonical else {}
         definition = {
             key: value
             for key, value in base.items()
             if key not in {"label", "question", "explain", "example"}
         }
-        kind = str(base.get("type") or "text")
-        definition["type"] = kind
+        definition["type"] = "guide"
         definition["sensitive"] = bool(base.get("sensitive", False))
-        definition["spellable"] = bool(base.get("spellable", kind == "name"))
+        definition["spellable"] = False
         definition["label"] = label
-        definition["question"] = {
-            lang: self.content.t(lang, "photo_field_question", label=label)
-            for lang in LANGS
+        # The OCR text itself cannot be translated safely, so every language
+        # keeps the printed wording.  Only the spoken scaffolding is localized.
+        definition["meaning"] = {code: meaning for code in LANGS}
+        expected_by_lang = {
+            code: expected or self.content.t(code, "photo_guide_expected_default")
+            for code in LANGS
         }
-        definition["explain"] = plain
-        definition["example"] = base.get("example", "")
+        definition["expected"] = expected_by_lang
+        definition["question"] = {
+            code: self.content.t(
+                code, "photo_guide_line", label=label, meaning=meaning
+            )
+            for code in LANGS
+        }
+        definition["explain"] = {
+            code: self.content.t(
+                code, "photo_guide_expected", expected=expected_by_lang[code]
+            )
+            for code in LANGS
+        }
+        definition["example"] = expected_by_lang
+        definition["filled"] = item.get("filled") is True
+        definition["required"] = item.get("required") is True
         definition["source"] = "photo"
         return definition
 
@@ -1599,59 +1749,76 @@ class DialogueEngine:
         """A compact, masked view of the form for agent tools and the UI."""
         if not session.form_fields and session.form_id != "photo":
             return {"has_form": False}
+        is_photo = session.form_id == "photo"
         current = self._current_field(session) if session.state == "FILL" else None
         fields: list[dict[str, Any]] = []
         for key in session.form_fields:
             field = self.field(session, key)
-            filled = key in session.answers
-            fields.append(
-                {
-                    "key": key,
-                    "label": self.content.loc(field["label"], session.lang),
-                    "question": self.content.loc(field["question"], session.lang),
-                    "explain": self.content.loc(field["explain"], session.lang),
-                    "type": field["type"],
-                    "sensitive": bool(field.get("sensitive")),
-                    "filled": filled,
-                    "value": (
+            filled = bool(field.get("filled")) if is_photo else key in session.answers
+            item = {
+                "key": key,
+                "label": self.content.loc(field["label"], session.lang),
+                "question": self.content.loc(field["question"], session.lang),
+                "explain": self.content.loc(field["explain"], session.lang),
+                "type": field["type"],
+                "sensitive": bool(field.get("sensitive")),
+                "filled": filled,
+                "value": (
+                    ""
+                    if is_photo
+                    else (
                         self._display_answer(field, session.answers[key], session.lang)
                         if filled
                         else ""
-                    ),
-                    "example": "" if filled else self._field_example(field),
-                }
-            )
+                    )
+                ),
+                "example": "" if filled and not is_photo else self._field_example(field),
+            }
+            if is_photo:
+                item["meaning"] = self.content.loc(field["meaning"], session.lang)
+                item["expected"] = self.content.loc(field["expected"], session.lang)
+                item["required"] = bool(field.get("required"))
+            fields.append(item)
         scheme_name = ""
         if session.selected_scheme:
             scheme_name = self.content.loc(
                 self.content.scheme(session.selected_scheme)["name"], session.lang
             )
+        current_view = None
+        if current:
+            current_view = {
+                "key": current["key"],
+                "label": self.content.loc(current["label"], session.lang),
+                "question": self.content.loc(current["question"], session.lang),
+                "explain": self.content.loc(current["explain"], session.lang),
+                "type": current["type"],
+                "sensitive": bool(current.get("sensitive")),
+                "example": self._field_example(current),
+            }
+            if is_photo:
+                current_view["meaning"] = self.content.loc(current["meaning"], session.lang)
+                current_view["expected"] = self.content.loc(current["expected"], session.lang)
+                current_view["filled"] = bool(current.get("filled"))
+                current_view["required"] = bool(current.get("required"))
         return {
             "has_form": True,
             "scheme_id": session.selected_scheme,
             "scheme_name": scheme_name,
             "form_id": session.form_id,
+            "form_title": session.form_title,
             "total": len(fields),
-            "filled": sum(1 for item in fields if item["filled"]),
-            "remaining": sum(1 for item in fields if not item["filled"]),
-            "current": (
-                {
-                    "key": current["key"],
-                    "label": self.content.loc(current["label"], session.lang),
-                    "question": self.content.loc(current["question"], session.lang),
-                    "explain": self.content.loc(current["explain"], session.lang),
-                    "type": current["type"],
-                    "sensitive": bool(current.get("sensitive")),
-                    "example": self._field_example(current),
-                }
-                if current
-                else None
-            ),
+            "filled": 0 if is_photo else sum(1 for item in fields if item["filled"]),
+            "remaining": len(fields) if is_photo else sum(1 for item in fields if not item["filled"]),
+            "read_only": is_photo,
+            "guide_index": min(session.field_index + 1, len(fields)) if is_photo else 0,
+            "current": current_view,
             "fields": fields,
         }
 
     def save_form_answer(self, session: Session, key: str, value: str) -> dict[str, Any]:
         """Parse and save one answer, returning only masked values."""
+        if session.form_id == "photo":
+            return {"ok": False, "error": "photo_guide_read_only"}
         key = (key or "").strip()
         if not key:
             return {"ok": False, "error": "field_required"}
@@ -1728,6 +1895,8 @@ class DialogueEngine:
         return None
 
     def review_form(self, session: Session) -> dict[str, Any]:
+        if session.form_id == "photo":
+            return {"ok": True, "read_only": True, "entries": []}
         if not session.form_fields:
             return {"ok": False, "error": "no_form"}
         session.transition("REVIEW")
@@ -1748,6 +1917,8 @@ class DialogueEngine:
         if session.state == "SCAN":
             return self._t(session, "scan_prompt")
         if session.state == "FILL":
+            if session.form_id == "photo":
+                return self._t(session, "photo_guide_next_prompt")
             return self._field_question(session)
         if session.state == "REVIEW":
             return self._t(session, "ask_more")
@@ -1757,6 +1928,11 @@ class DialogueEngine:
         if session.state == "PROFILE":
             return {"n": session.profile_index + 1, "total": len(self.content.profile["order"])}
         if session.state in {"FILL", "REVIEW"} and session.form_fields:
+            if session.form_id == "photo":
+                return {
+                    "n": min(session.field_index + 1, len(session.form_fields)),
+                    "total": len(session.form_fields),
+                }
             return {"n": min(session.field_index + 1, len(session.form_fields)), "total": len(session.form_fields)}
         return None
 
@@ -1771,6 +1947,8 @@ class DialogueEngine:
                 return {"mode": "choice", "keypad": False, "options": self._profile_options(session, field)}
             return {"mode": "yesno", "keypad": False, "options": self._yes_no_options(session)}
         if session.state == "FILL":
+            if session.form_id == "photo":
+                return self._photo_guide_input(session)
             field = self._current_field(session)
             if field:
                 return self._field_input(session, field)
@@ -1797,6 +1975,8 @@ class DialogueEngine:
         if session.state == "SCAN":
             return self._scan_options(session)
         if session.state == "FILL":
+            if session.form_id == "photo":
+                return self._photo_guide_options(session)
             field = self._current_field(session)
             return self._field_options(session, field) if field else []
         if session.state == "REVIEW":
@@ -1875,6 +2055,8 @@ class DialogueEngine:
             field = self._profile_field(session)
             return self._profile_options(session, field) if field in {"state", "work_type"} else self._yes_no_options(session)
         if session.state == "FILL":
+            if session.form_id == "photo":
+                return self._photo_guide_options(session)
             field = self._current_field(session)
             return self._field_options(session, field) if field else []
         return self._options_for(session)
@@ -2010,6 +2192,7 @@ class DialogueEngine:
             not session.form_fields and session.form_id != "photo"
         ):
             return None
+        is_photo = session.form_id == "photo"
         scheme_name = ""
         if session.selected_scheme:
             scheme_name = self.content.loc(self.content.scheme(session.selected_scheme)["name"], session.lang)
@@ -2039,6 +2222,8 @@ class DialogueEngine:
                 "fields": [
                     {
                         "label": item.get("plain") or item.get("label", ""),
+                        "meaning": item.get("plain") or item.get("label", ""),
+                        "expected": item.get("expected", ""),
                         "original": item.get("label", ""),
                         "filled": bool(item.get("filled")),
                         "required": bool(item.get("required")),
@@ -2047,29 +2232,42 @@ class DialogueEngine:
                     if item.get("label")
                 ],
             }
-        if session.form_id == "photo":
+        if is_photo:
             title = session.form_title or self._t(session, "form_guide_title")
         elif scheme_name:
             title = self._t(session, "form_title", name=scheme_name)
         else:
             title = self._t(session, "form_guide_title")
-        return {
-            "id": session.form_id,
-            "title": title,
-            "total": len(session.form_fields),
-            "index": min(session.field_index + 1, len(session.form_fields)),
-            "remaining": sum(1 for key in session.form_fields if key not in session.answers),
-            "current": {
+        current_ui = None
+        if current:
+            current_ui = {
                 "key": current["key"],
                 "label": self.content.loc(current["label"], session.lang),
                 "question": self.content.loc(current["question"], session.lang),
                 "explain": self.content.loc(current["explain"], session.lang),
                 "type": current["type"],
                 "sensitive": bool(current.get("sensitive")),
-                "options": self._field_options(session, current),
+                "options": (
+                    self._photo_guide_options(session) if is_photo else self._field_options(session, current)
+                ),
             }
-            if current
-            else None,
+            if is_photo:
+                current_ui["meaning"] = self.content.loc(current["meaning"], session.lang)
+                current_ui["expected"] = self.content.loc(current["expected"], session.lang)
+                current_ui["filled"] = bool(current.get("filled"))
+                current_ui["required"] = bool(current.get("required"))
+        return {
+            "id": session.form_id,
+            "title": title,
+            "total": len(session.form_fields),
+            "index": min(session.field_index + 1, len(session.form_fields)),
+            "remaining": (
+                len(session.form_fields)
+                if is_photo
+                else sum(1 for key in session.form_fields if key not in session.answers)
+            ),
+            "read_only": is_photo,
+            "current": current_ui,
             "saved": saved,
             "source": session.scan_source,
             "ocr": ocr,

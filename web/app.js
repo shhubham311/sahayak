@@ -526,9 +526,10 @@
     }
     $("formTitle").textContent = form.title || t("form_guide_title", "Form guide");
     const current = form.current;
+    const prefix = form.read_only ? `${t("photo_guide_ui", "You write the answer on your form.")} ` : "";
     $("formExplain").textContent = current
-      ? `${current.question} ${current.explain || ""}`
-      : "";
+      ? `${prefix}${current.question} ${current.expected || current.explain || ""}`
+      : prefix.trim();
     renderOcr(form.ocr);
     const saved = $("formSaved");
     saved.replaceChildren();

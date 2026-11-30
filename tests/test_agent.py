@@ -218,8 +218,18 @@ def test_scan_reply_uses_only_photo_fields(
         "title": "PM Kisan Samman Nidhi",
         "summary": "Farmer registration form",
         "fields": [
-            {"label": "Farmer Name", "plain": "Farmer name", "filled": False},
-            {"label": "Aadhaar Number", "plain": "Aadhaar number", "filled": True},
+            {
+                "label": "Farmer Name",
+                "plain": "The farmer's name",
+                "expected": "The farmer's name as printed on their ID",
+                "filled": False,
+            },
+            {
+                "label": "Aadhaar Number",
+                "plain": "Aadhaar number",
+                "expected": "The 12-digit Aadhaar number",
+                "filled": True,
+            },
         ],
     }
 
@@ -230,9 +240,13 @@ def test_scan_reply_uses_only_photo_fields(
     assert session.selected_scheme is None
     assert session.form_analysis == analysis
     assert "Farmer Name" in result.say
+    assert "The farmer's name" in result.say
     assert "Aadhaar" not in result.say
-    assert session.form_fields == ["photo_1"]
+    assert session.form_fields == ["photo_1", "photo_2"]
+    assert session.answers == {}
     assert result.ui["form"]["source"] == "scan"
+    assert result.ui["form"]["read_only"] is True
+    assert result.ui["form"]["current"]["expected"] == "The farmer's name as printed on their ID"
     assert provider.calls == [], "the scan reply must be grounded in OCR, not generated"
 
 
@@ -263,6 +277,110 @@ def test_bank_rating_photo_does_not_become_a_scheme_form(
     assert "Branch name" in result.say
     assert result.ui["form"]["title"] == "Bank Rating Form"
     assert result.ui["form"]["ocr"]["form_type"] == "rating"
+
+
+def _rating_photo_analysis() -> dict[str, Any]:
+    return {
+        "title": "Bank Service Rating Form",
+        "form_type": "rating",
+        "service": "Customer Service",
+        "summary": "This form asks you to rate the bank service.",
+        "notes": "Please rate only the service you used today.",
+        "fields": [
+            {
+                "label": "Branch name",
+                "plain": "The name of your bank branch",
+                "expected": "The branch name written on your passbook",
+                "filled": False,
+            },
+            {
+                "label": "Staff behaviour rating",
+                "plain": "How the staff treated you",
+                "expected": "A number from one to five",
+                "filled": False,
+            },
+        ],
+    }
+
+
+def test_photo_guide_explains_lines_without_collecting_answers(
+    make_agent, engine: DialogueEngine, store: SessionStore
+) -> None:
+    agent, provider = make_agent([])
+    session = new_session(engine, store)
+    engine.photo_scan_result(session, _rating_photo_analysis())
+
+    first = engine.handle(session, "next")
+
+    assert session.field_index == 1
+    assert "Staff behaviour rating" in first.say
+    assert "A number from one to five" in first.say
+    assert session.answers == {}
+
+    answer_attempt = engine.handle(session, "Kothrud branch")
+
+    assert session.answers == {}
+    assert engine.content.t("en", "photo_guide_not_saved") in answer_attempt.say
+    assert "Staff behaviour rating" in answer_attempt.say
+
+    explained = engine.handle(session, "meaning")
+
+    assert "How the staff treated you" in explained.say
+    assert session.answers == {}
+
+    back = engine.handle(session, "back")
+
+    assert session.field_index == 0
+    assert "Branch name" in back.say
+    assert session.answers == {}
+    assert provider.calls == []
+
+
+def test_photo_guide_scaffolding_follows_language_switch(
+    make_agent, engine: DialogueEngine, store: SessionStore
+) -> None:
+    agent, provider = make_agent([])
+    session = new_session(engine, store)
+    engine.photo_scan_result(session, _rating_photo_analysis())
+
+    switched = engine.handle(session, "speak Hindi")
+    explained = engine.handle(session, "meaning")
+
+    assert switched.lang == "hi"
+    assert "इस पंक्ति में लिखा है" in explained.say
+    assert "यहाँ" in explained.say
+    assert session.answers == {}
+    assert provider.calls == []
+
+
+def test_agent_never_writes_a_photo_guide_turn(
+    make_agent, engine: DialogueEngine, store: SessionStore
+) -> None:
+    agent, provider = make_agent([])
+    session = new_session(engine, store)
+    engine.photo_scan_result(session, _rating_photo_analysis())
+
+    result = asyncio.run(agent.respond(session, "next"))
+
+    assert "Staff behaviour rating" in result.say
+    assert result.ui["form"]["read_only"] is True
+    assert session.answers == {}
+    assert provider.calls == []
+
+
+def test_photo_guide_rejects_saving_and_review_tools(
+    make_agent, engine: DialogueEngine, store: SessionStore
+) -> None:
+    agent, _provider = make_agent([])
+    session = new_session(engine, store)
+    engine.photo_scan_result(session, _rating_photo_analysis())
+
+    saved = agent._tool_save_answer(session, {"field": "photo_1", "value": "Kothrud"})
+    reviewed = agent._tool_review_form(session, {})
+
+    assert saved["error"] == "photo_guide_read_only"
+    assert reviewed["read_only"] is True
+    assert session.answers == {}
 
 
 def test_tool_budget_forces_a_spoken_answer(
