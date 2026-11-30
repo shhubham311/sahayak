@@ -40,7 +40,7 @@
 
 **Speech service failure.** If browser recognition returns a network error, the app offers Gemini transcription once, then falls back to typing. If natural TTS fails, browser speech takes over. The user is never left with a dead mic or a silent screen.
 
-**Model hallucination.** Deterministic tools are the source of truth. Prompts forbid submitting claims and sensitive data. Tests cover privacy, rules, language persistence, photo-grounded read-only guides, wake safety and offline fallback; 243 tests pass.
+**Model hallucination.** Deterministic tools are the source of truth. Prompts forbid submitting claims and sensitive data. Tests cover privacy, rules, language persistence, photo-grounded read-only guides, wake safety, speech fallback and offline fallback; 245 tests pass.
 
 ## 5. Launch plan
 

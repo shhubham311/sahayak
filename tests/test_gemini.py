@@ -47,6 +47,41 @@ def test_transcribe_sends_audio_to_gemini_without_persisting_it(settings, monkey
     assert request["params"] == {"key": "test-key"}
 
 
+def test_silent_audio_is_an_empty_transcript_not_a_service_error(settings, monkeypatch):
+    service = GeminiService(replace(settings, gemini_api_key="test-key"))
+
+    class EmptyAudioResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            # Gemini returns a valid candidate with an empty content object
+            # when the clip contains no intelligible speech.
+            return {"candidates": [{"content": {}, "finishReason": "STOP"}]}
+
+    monkeypatch.setattr("app.gemini.httpx.post", lambda *args, **kwargs: EmptyAudioResponse())
+    assert service.transcribe(b"silent audio", "audio/webm", "en") == ""
+
+
+def test_invalid_structured_reply_is_still_reported(settings, monkeypatch):
+    service = GeminiService(replace(settings, gemini_api_key="test-key"))
+
+    class EmptyReplyResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return {"candidates": [{"content": {}, "finishReason": "STOP"}]}
+
+    monkeypatch.setattr("app.gemini.httpx.post", lambda *args, **kwargs: EmptyReplyResponse())
+    try:
+        service.simplify_reply("hello", "reply", "", "en")
+    except GeminiError as error:
+        assert str(error) == "gemini_invalid_response"
+    else:
+        raise AssertionError("an unusable structured reply must still be an error")
+
+
 def test_simplify_reply_returns_only_validated_text_fields(settings, monkeypatch):
     service = GeminiService(replace(
         settings,

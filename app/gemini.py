@@ -37,6 +37,7 @@ class GeminiService:
                 },
             ],
             max_output_tokens=512,
+            allow_empty=True,
         )
         transcript = response.strip()
         if transcript.startswith("```") and transcript.endswith("```"):
@@ -92,6 +93,7 @@ class GeminiService:
         json_response: bool = False,
         system_instruction: str | None = None,
         timeout_seconds: float | None = None,
+        allow_empty: bool = False,
     ) -> str:
         if not self.settings.gemini_configured:
             raise GeminiError("gemini_not_configured")
@@ -135,10 +137,17 @@ class GeminiService:
 
         try:
             candidates = payload["candidates"]
-            content = candidates[0]["content"]["parts"]
-            text = "".join(part["text"] for part in content if isinstance(part.get("text"), str))
+            parts = candidates[0]["content"]["parts"]
+            text = "".join(part["text"] for part in parts if isinstance(part.get("text"), str))
         except (KeyError, IndexError, TypeError) as exc:
+            # Audio with no intelligible speech comes back as a valid response
+            # with an empty content object, not as an error.  Treat that as an
+            # empty transcript instead of blaming the whole Gemini service.
+            if allow_empty:
+                return ""
             raise GeminiError("gemini_invalid_response") from exc
         if not text.strip():
+            if allow_empty:
+                return ""
             raise GeminiError("gemini_empty_response")
         return text.strip()

@@ -1374,7 +1374,7 @@
       };
       recorder.onerror = () => {
         stopGeminiRecording();
-        showBanner(t("gemini_fallback", "Gemini voice is unavailable. Turn Gemini off to use browser speech, or type instead."), "error");
+        showBanner(t("gemini_fallback", "Voice transcription did not work. Please try again or type your answer."), "error");
       };
       recorder.onstop = async () => {
         const blob = new Blob(state.voiceChunks, { type: recorder.mimeType || "audio/webm" });
@@ -1409,7 +1409,7 @@
           $("draft").textContent = "";
         } catch (error) {
           setVoiceStatus("ready");
-          showBanner(`${t("gemini_fallback", "Gemini is unavailable. Turn it off to use browser speech, or type instead.")} (${error.message})`, "error", {
+          showBanner(`${t("gemini_fallback", "Voice transcription did not work. Please try again or type your answer.")} (${error.message})`, "error", {
             label: t("type_instead", "Type instead"),
             run: focusText,
           });

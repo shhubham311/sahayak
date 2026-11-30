@@ -290,4 +290,4 @@ If GitHub CLI is unavailable, create the repository on github.com and use the pr
 - **Full submission notes:** `submission/README.md`.
 - `app/` — Python backend, agent, rules, voice, vision and authored content
 - `web/` — voice-first PWA with offline shell
-- `tests/` — 243 pytest checks for rules, dialogue, privacy, scan, agent, feed and API
+- `tests/` — 245 pytest checks for rules, dialogue, privacy, scan, agent, feed and API
