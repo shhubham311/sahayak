@@ -22,7 +22,7 @@ Many changes and updates are planned for the full product:
 
 The prototype keeps all facts and rules in reviewed JSON and deterministic Python, so new schemes and features can be added without retraining the agent.
 
-**Temporary live demo (HTTPS):** https://cursor-resistance-meet-daily.trycloudflare.com — see [Deploy to Render](#deploy-to-render) for a permanent URL.
+**Live demo (HTTPS):** https://sahayak-pdme.onrender.com — deployed with the included [Render Blueprint](#deploy-to-render). On the free plan, the first request after inactivity can briefly return 502 while the service wakes; reload after a few seconds.
 
 ---
 
@@ -284,7 +284,7 @@ If GitHub CLI is unavailable, create the repository on github.com and use the pr
 ## Submission pack
 
 - **Code:** public GitHub repo `shhubham311/sahayak`; start with `docker compose up --build` and open `http://localhost:3000`.
-- **Temporary live demo:** https://cursor-resistance-meet-daily.trycloudflare.com (HTTPS tunnel to this machine; mic and camera work). For a permanent URL, deploy with `render.yaml` as described above.
+- **Live demo:** https://sahayak-pdme.onrender.com (Render Blueprint; HTTPS, mic and camera work). On the free plan the first request after inactivity can briefly return 502 while the service wakes — reload once.
 - **Demo video:** `submission/sahayak-demo.mp4` — 1:08 narrated recording with YouTube title, description and script in `submission/demo-video-script.md`.
 - **Pitch deck:** `submission/pitch-deck.pdf` — text-first 6-slide deck; source in `submission/pitch-deck.md`.
 - **Full submission notes:** `submission/README.md`.

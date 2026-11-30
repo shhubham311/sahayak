@@ -15,7 +15,7 @@ Suggested description:
 > Sahayak is a voice-first prototype that helps low-literacy users discover government schemes and understand forms by speaking. It supports six Indian languages, uses deterministic rules for eligibility and documents, explains photographed forms as a read-only guide while the user fills the paper, and resumes from the same question when the user says the wake word after a pause.
 >
 > Public code: https://github.com/shhubham311/sahayak
-> Live demo: https://cursor-resistance-meet-daily.trycloudflare.com
+> Live demo: https://sahayak-pdme.onrender.com
 >
 > No secret key is required to start. If Gemini is not configured, the app shows `key_not_set` and the authored dialogue engine still works.
 
