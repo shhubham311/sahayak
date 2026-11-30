@@ -8,7 +8,7 @@
 
 **Trust boundary.** Eligibility, amounts, documents and scheme facts come from reviewed local rules JSON, never from the language model. The assistant masks Aadhaar, bank and phone numbers in review, never asks for OTP/PIN/password, and never claims a form was submitted.
 
-**Why voice.** The interface has one big mic, a persistent wake word ("Sahayak" in any supported language), and no fixed question script. A paused conversation resumes from the same question until the app is closed.
+**Why voice.** The interface has one big mic, an opt-in wake word ("Sahayak" in any supported language), and no fixed question script. A paused conversation resumes from the same question until the app is closed. Hands-free stays off by default so an idle screen cannot speak on its own.
 
 ## 2. Who it is for, and how many
 
@@ -40,7 +40,7 @@
 
 **Speech service failure.** If browser recognition returns a network error, the app offers Gemini transcription once, then falls back to typing. If natural TTS fails, browser speech takes over. The user is never left with a dead mic or a silent screen.
 
-**Model hallucination.** Deterministic tools are the source of truth. Prompts forbid submitting claims and sensitive data. Tests cover privacy, rules, language persistence, photo-grounded read-only guides and offline fallback; 242 tests pass.
+**Model hallucination.** Deterministic tools are the source of truth. Prompts forbid submitting claims and sensitive data. Tests cover privacy, rules, language persistence, photo-grounded read-only guides, wake safety and offline fallback; 243 tests pass.
 
 ## 5. Launch plan
 

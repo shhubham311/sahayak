@@ -183,6 +183,7 @@
   "close_settings": "सेटिंग्ज बंद करा",
   "natural_voice": "सहज आवाज",
   "hands_free": "हात न लावता",
+  "hands_free_hint": "डिफ़ॉल्ट रूपाने बंद. प्रत्येक उत्तरानंतर फोनला “सहायक” ऐकू देण्यासाठी चालू करा.",
   "voice_ready": "तयार",
   "voice_listening": "ऐकत आहे...",
   "voice_speaking": "बोलत आहे...",

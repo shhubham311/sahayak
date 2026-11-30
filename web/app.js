@@ -63,7 +63,9 @@
     keypadField: null,
     lastCatalogLang: null,
     naturalVoice: localStorage.getItem("sahayak.naturalVoice.v1") !== "off",
-    handsFree: localStorage.getItem("sahayak.handsFree.v1") !== "off",
+    // Hands-free is opt-in.  A long-open phone in a noisy room must not keep a
+    // live microphone or repeat a prompt after an accidental wake match.
+    handsFree: localStorage.getItem("sahayak.handsFree.v2") === "on",
     speechAudio: null,
     speechUrl: null,
     mediaSource: null,
@@ -105,20 +107,34 @@
   }
 
   function wakeMatch(text) {
-    const value = normalizeVoice(text);
+    // Ambient speech must not wake the app from the middle of a sentence.
+    // Only an utterance that starts with the wake word counts, and the rest
+    // must be a short command rather than an overheard conversation.
+    let value = normalizeVoice(text)
+      .replace(/^(?:(?:please|hey|ok|okay|कृपया|जी)\s+)*/, "");
+    if (!value) return null;
     for (const term of WAKE_TERMS) {
       const word = normalizeVoice(term);
-      const at = value.indexOf(word);
-      if (at < 0) continue;
-      const beforeOk = at === 0 || /\s/.test(value[at - 1]);
-      const end = at + word.length;
-      const afterOk = end === value.length || /\s/.test(value[end]);
-      if (beforeOk && afterOk) {
-        const remainder = value.slice(end)
-          .replace(/^(?:(?:ji|जी|please|कृपया|bolo|बोलो|to|से)\s+)+/, "")
-          .trim();
-        return { remainder };
+      if (!word) continue;
+      if (value !== word && !value.startsWith(`${word} `)) continue;
+      let remainder = value.slice(word.length)
+        .replace(/^(?:(?:ji|जी|please|कृपया|bolo|बोलो|to|से)\s+)+/, "")
+        .trim();
+      // Repeated recognition of "Sahayak Sahayak" is still just a wake call.
+      for (const extra of WAKE_TERMS) {
+        const extraWord = normalizeVoice(extra);
+        if (!extraWord) continue;
+        if (remainder === extraWord) {
+          remainder = "";
+          break;
+        }
+        if (remainder.startsWith(`${extraWord} `)) {
+          remainder = remainder.slice(extraWord.length).trim();
+          break;
+        }
       }
+      if (remainder.length > 60) return null;
+      return { remainder };
     }
     return null;
   }
@@ -993,20 +1009,15 @@
 
   function resumeFromWake() {
     const last = state.result;
-    const speech = last && (last.speech || last.say);
+    // "Sahayak" on its own means "carry on": repeat only the pending prompt,
+    // not the whole previous answer and its one-time safety explanation.
+    const speech = (last && last.ui && last.ui.prompt) || (last && (last.speech || last.say));
     if (!speech) return;
     // Do not let the active-listening silence timer fire while the pending
     // question is being replayed; it is re-armed when the speech ends.
     clearSpeechTimers();
-    // "Sahayak" on its own means "carry on".  The deterministic repeat action
-    // re-speaks the exact pending question without changing the form state.
-    if (state.sid) {
-      sendAction({ type: "repeat" }).catch(() => {
-        speak(speech, last.rate);
-      });
-    } else {
-      speak(speech, last.rate);
-    }
+    $("caption").textContent = speech;
+    speak(speech, last && last.rate);
   }
 
   function activateFromWake(match) {
@@ -1131,11 +1142,15 @@
       if (state.autoStopTimer) clearTimeout(state.autoStopTimer);
 
       if (state.listenMode === "wake") {
-        state.wakeBuffer = `${state.wakeBuffer} ${finalChunk} ${interimChunk}`.trim().slice(-160);
-        const match = wakeMatch(state.wakeBuffer);
-        if (match) {
-          activateFromWake(match);
-          return;
+        // Never wake on an interim guess.  Chrome can emit a provisional
+        // "Sahayak" from background noise; only a final result may activate.
+        if (finalChunk) {
+          state.wakeBuffer = `${state.wakeBuffer} ${finalChunk}`.trim().slice(-80);
+          const match = wakeMatch(state.wakeBuffer);
+          if (match) {
+            activateFromWake(match);
+            return;
+          }
         }
         state.silenceTimer = setTimeout(() => {
           if (state.listenMode === "wake") restartWakeListening();
@@ -1568,7 +1583,7 @@
     });
     $("handsFree").addEventListener("change", (event) => {
       state.handsFree = event.target.checked;
-      localStorage.setItem("sahayak.handsFree.v1", state.handsFree ? "on" : "off");
+      localStorage.setItem("sahayak.handsFree.v2", state.handsFree ? "on" : "off");
       if (!state.handsFree) {
         stopListening();
       } else if (state.speaking) {

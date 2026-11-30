@@ -183,6 +183,7 @@
   "close_settings": "Close settings",
   "natural_voice": "Natural voice",
   "hands_free": "Hands-free",
+  "hands_free_hint": "Off by default. Turn on to let the phone listen for “Sahayak” after each reply.",
   "voice_ready": "Ready",
   "voice_listening": "Listening…",
   "voice_speaking": "Speaking…",

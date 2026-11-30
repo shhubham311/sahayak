@@ -183,6 +183,7 @@
   "close_settings": "সেটিংস বন্ধ করুন",
   "natural_voice": "স্বাভাবিক গলা",
   "hands_free": "হাত না লাগিয়ে",
+  "hands_free_hint": "ডিফল্টরূপে বন্ধ। প্রতিটি উত্তরের পর ফোনকে “সহায়ক” শুনতে দিতে চালু করুন।",
   "voice_ready": "তৈরি",
   "voice_listening": "শুনছি...",
   "voice_speaking": "বলছি...",

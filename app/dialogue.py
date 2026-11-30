@@ -221,7 +221,7 @@ class DialogueEngine:
         if kind == "back":
             return self._back_reply(session)
         if kind == "repeat":
-            return self._repeat(session)
+            return self._repeat_reply(session)
         if kind == "silence":
             return self._silence(session)
         if kind == "stuck":
@@ -262,12 +262,10 @@ class DialogueEngine:
 
     def _handle_command(self, session: Session, intent: str, text: str) -> TurnResult | None:
         photo_guide = session.form_id == "photo" and session.state == "FILL"
-        if intent == "repeat" and photo_guide:
-            return self._repeat_photo_item(session)
         if intent == "more" and photo_guide:
             return self._next_photo_item(session)
         if intent == "repeat":
-            return self._repeat(session)
+            return self._repeat_reply(session)
         if intent == "slower":
             session.speech_rate = 0.72
             return self._result(
@@ -351,6 +349,18 @@ class DialogueEngine:
     def _repeat(self, session: Session) -> TurnResult:
         say = session.last_say or self._current_prompt(session)
         return self._result(session, say, prompt=session.last_prompt or self._current_prompt(session))
+
+    def _repeat_reply(self, session: Session) -> TurnResult:
+        """Repeat the pending line without re-reading safety scaffolding.
+
+        Wake words and UI buttons send an empty-text ``repeat`` action.  In a
+        photographed form the last spoken answer contains the one-time
+        explanation that the app will not fill it in; repeating that whole
+        answer is noisy, so only the current printed line is repeated.
+        """
+        if session.form_id == "photo" and session.state == "FILL":
+            return self._repeat_photo_item(session)
+        return self._repeat(session)
 
     def _meaning_reply(self, session: Session) -> TurnResult:
         if session.state == "PROFILE":

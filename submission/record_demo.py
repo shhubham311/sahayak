@@ -115,7 +115,7 @@ async def main() -> None:
         await send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_VOICE})
         await send("Page.navigate", {"url": "http://localhost:3000"})
         await asyncio.sleep(2)
-        await js("localStorage.setItem('sahayak.naturalVoice.v1','off'); localStorage.setItem('sahayak.handsFree.v1','on'); true")
+        await js("localStorage.setItem('sahayak.naturalVoice.v1','off'); localStorage.setItem('sahayak.handsFree.v2','on'); true")
         await send("Page.reload")
         await asyncio.sleep(3)
 

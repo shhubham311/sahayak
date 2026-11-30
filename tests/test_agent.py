@@ -356,6 +356,21 @@ def test_photo_guide_explains_lines_without_collecting_answers(
     assert provider.calls == []
 
 
+def test_wake_repeat_action_reads_only_the_current_photo_line(
+    make_agent, engine: DialogueEngine, store: SessionStore
+) -> None:
+    _agent, _provider = make_agent([])
+    session = new_session(engine, store)
+    engine.photo_scan_result(session, _rating_photo_analysis())
+
+    repeated = engine.handle(session, "", action={"type": "repeat"})
+
+    assert engine.content.t("en", "photo_guide_not_saved") not in repeated.say
+    assert "Branch name" in repeated.say
+    assert session.field_index == 0
+    assert session.answers == {}
+
+
 def test_photo_guide_scaffolding_follows_language_switch(
     make_agent, engine: DialogueEngine, store: SessionStore
 ) -> None:
