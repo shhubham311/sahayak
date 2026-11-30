@@ -433,16 +433,6 @@ async def scan_upload(
     data = await file.read(settings.max_upload_bytes + 1)
     verdict = scanner.check(data, source=source if source in {"camera", "gallery", "sample"} else "camera")
     if verdict.ok and form_reader.configured:
-        scheme_name = ""
-        expected: list[str] = []
-        if session.selected_scheme:
-            scheme = content.scheme(session.selected_scheme)
-            scheme_name = content.loc(scheme["name"], session.lang)
-            form = content.form(scheme["form_id"])
-            expected = [
-                content.loc(content.field(key)["label"], session.lang)
-                for key in form["fields"][:12]
-            ]
         mime_type = (file.content_type or "image/jpeg").split(";", 1)[0].strip().lower()
         if not mime_type.startswith("image/"):
             mime_type = "image/jpeg"
@@ -452,8 +442,6 @@ async def scan_upload(
                 data,
                 mime_type,
                 session.lang,
-                scheme_name,
-                expected,
             )
         except FormReaderError as exc:
             logger.info("Form vision unavailable: %s", exc)
@@ -467,17 +455,8 @@ async def scan_upload(
         except Exception:
             logger.exception("Agent scan reply failed")
     if result is None:
-        # The deterministic path needs a scheme; infer one from the printed
-        # labels so a photo works even without the agent.
-        if (
-            verdict.ok
-            and verdict.form
-            and verdict.form.get("fields")
-            and not session.selected_scheme
-        ):
-            guessed = agent.guess_scheme(verdict.form)
-            if guessed:
-                engine.build_checklist(session, guessed)
+        # Deterministic fallback: build the guide from the photographed labels.
+        # No scheme is inferred here, so a bank form never becomes Jan Dhan.
         result = engine.scan_result(session, verdict)
     return {"turn": result.as_dict(), "scan": verdict.as_dict()}
 

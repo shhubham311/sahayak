@@ -899,14 +899,7 @@ class DialogueEngine:
             )
 
         if verdict.form and verdict.form.get("fields"):
-            session.form_analysis = verdict.form
-            return self._start_fill(
-                session,
-                "scan",
-                ocr_used=True,
-                prefix=self._ocr_prefix(session, verdict.form),
-                overview=False,
-            )
+            return self.photo_scan_result(session, verdict.form)
 
         session.form_analysis = None
         if not verdict.ocr_used:
@@ -1410,6 +1403,13 @@ class DialogueEngine:
                     best_id, best_score = scheme_id, score
         return best_id if best_score >= 1 else None
 
+    def field(self, session: Session, key: str) -> dict[str, Any]:
+        """Return an authored field or a field read from a form photo."""
+        field = session.photo_fields.get(key)
+        if field is None:
+            field = self.content.field(key)
+        return dict(field, key=key)
+
     def ensure_form(
         self,
         session: Session,
@@ -1479,14 +1479,130 @@ class DialogueEngine:
         session.transition("FILL")
         return self.form_state(session)
 
+    def ensure_photo_form(
+        self, session: Session, analysis: dict[str, Any], *, source: str = "scan"
+    ) -> dict[str, Any]:
+        """Open a form built only from labels that were actually photographed.
+
+        The app does not guess a scheme, copy a bundled checklist, or prefill a
+        Aadhaar question from its own guide here.  Every question comes from a
+        blank field on the photographed form; already-filled fields are shown in
+        the UI but are never asked again because their written values are not
+        available to the app.
+        """
+        blanks = [
+            item
+            for item in (analysis.get("fields") or [])
+            if isinstance(item, dict)
+            and item.get("label")
+            and item.get("filled") is not True
+        ][:15]
+        session.selected_scheme = None
+        session.checklist = None
+        session.form_id = "photo"
+        session.form_title = " ".join(str(analysis.get("title") or "").split())[:160]
+        session.form_analysis = analysis
+        session.photo_fields = {}
+        session.form_fields = []
+        for index, item in enumerate(blanks, start=1):
+            key = f"photo_{index}"
+            session.photo_fields[key] = self._photo_field(item)
+            session.form_fields.append(key)
+        session.answers = {}
+        session.field_index = 0
+        session.field_failures = 0
+        session.spell_mode = False
+        session.scan_checked = True
+        session.scan_source = source
+        session.scan_used_ocr = True
+        session.transition("FILL")
+        return self.form_state(session)
+
+    def photo_scan_result(
+        self, session: Session, analysis: dict[str, Any], *, source: str = "scan"
+    ) -> TurnResult:
+        """Describe the photographed form and ask its first blank field."""
+        form = self.ensure_photo_form(session, analysis, source=source)
+        total = len(
+            [item for item in (analysis.get("fields") or []) if item.get("label")]
+        )
+        blanks = int(form.get("total") or 0)
+        parts = [self._t(session, "form_read_ok", n=total)]
+        title = str(analysis.get("title") or "").strip()
+        if title:
+            parts.append(title + ".")
+        if blanks:
+            key = "photo_blanks_found" if blanks == 1 else "photo_blanks_found_plural"
+            parts.append(self._t(session, key, n=blanks))
+            parts.append(self._t(session, "photo_only_blanks"))
+        else:
+            parts.append(self._t(session, "photo_all_filled"))
+        current = form.get("current")
+        if current:
+            parts.append(str(current.get("question") or ""))
+        say = _join(*parts)
+        return self._result(
+            session,
+            say,
+            prompt=str(current.get("question") or "") if current else "",
+        )
+
+    def _photo_field(self, item: dict[str, Any]) -> dict[str, Any]:
+        """Turn one photographed label into a safe, usable form field."""
+        label = " ".join(str(item.get("label") or "").split())[:120]
+        plain = " ".join(str(item.get("plain") or "").split())[:200] or label
+        canonical = self._canonical_photo_field(f"{label} {plain}")
+        base = dict(self.content.field(canonical)) if canonical else {}
+        definition = {
+            key: value
+            for key, value in base.items()
+            if key not in {"label", "question", "explain", "example"}
+        }
+        kind = str(base.get("type") or "text")
+        definition["type"] = kind
+        definition["sensitive"] = bool(base.get("sensitive", False))
+        definition["spellable"] = bool(base.get("spellable", kind == "name"))
+        definition["label"] = label
+        definition["question"] = {
+            lang: self.content.t(lang, "photo_field_question", label=label)
+            for lang in LANGS
+        }
+        definition["explain"] = plain
+        definition["example"] = base.get("example", "")
+        definition["source"] = "photo"
+        return definition
+
+    @staticmethod
+    def _canonical_photo_field(text: str) -> str | None:
+        """Reuse validation only when the photographed label is unambiguous."""
+        raw = text.lower()
+        normalized = normalize_text(text)
+        hints: tuple[tuple[str, tuple[str, ...]], ...] = (
+            ("aadhaar", ("aadhaar", "aadhar", "आधार", "আধার", "ஆதார்", "ఆధార్")),
+            ("mobile", ("mobile", "phone", "मोबाइल", "मोबाईल", "ফোন", "மொபைல்", "ఫోన్")),
+            ("bank_account", ("account no", "account number", "bank account", "खाता", "ব্যাংক অ্যাকাউন্ট", "வங்கி கணக்கு", "బ్యాంకు ఖాతా")),
+            ("ifsc", ("ifsc",)),
+            ("age", ("age", "उम्र", "वय", "বয়স", "வயது", "వయసు")),
+            ("gender", ("gender", "लिंग", "লিঙ্গ", "பாலினம்", "లింగం")),
+            ("father_name", ("father", "husband", "पिता", "पति", "वडील", "বাবা", "স্বামী", "தந்தை", "கணவர்", "తండ్రి", "భర్త")),
+            ("full_name", ("full name", "applicant name", "नाम", "नाव", "নাম", "பெயர்", "పేరు")),
+            ("address", ("address", "पता", "पत्ता", "ঠিকানা", "முகவரி", "చిరునామా")),
+            ("occupation", ("occupation", "व्यवसाय", "पेशा", "পেশা", "தொழில்", "వృత్తి")),
+            ("income", ("income", "आय", "उत्पन्न", "আয়", "வருமானம்", "ఆదాయం")),
+        )
+        for key, words in hints:
+            if any(word in raw or word in normalized for word in words):
+                return key
+        return None
+
     def form_state(self, session: Session) -> dict[str, Any]:
         """A compact, masked view of the form for agent tools and the UI."""
-        if not session.form_fields:
+        if not session.form_fields and session.form_id != "photo":
             return {"has_form": False}
         current = self._current_field(session) if session.state == "FILL" else None
         fields: list[dict[str, Any]] = []
         for key in session.form_fields:
-            field = self.content.field(key)
+            field = self.field(session, key)
             filled = key in session.answers
             fields.append(
                 {
@@ -1546,12 +1662,12 @@ class DialogueEngine:
                     "ok": False,
                     "error": "unknown_field",
                     "fields": [
-                        self.content.loc(self.content.field(item)["label"], session.lang)
+                        self.content.loc(self.field(session, item)["label"], session.lang)
                         for item in session.form_fields
                     ],
                 }
             key = resolved
-        field = self.content.field(key)
+        field = self.field(session, key)
         parsed, _display, _speech, error_key, error_params = self._parse_field_value(
             session, field, value or ""
         )
@@ -1598,13 +1714,13 @@ class DialogueEngine:
         for key in session.form_fields:
             if normalize_text(key) == normalized:
                 return key
-            field = self.content.field(key)
+            field = self.field(session, key)
             for lang in LANGS:
                 label = normalize_text(self.content.loc(field["label"], lang))
                 if label and label == normalized:
                     return key
         for key in session.form_fields:
-            field = self.content.field(key)
+            field = self.field(session, key)
             for lang in LANGS:
                 label = normalize_text(self.content.loc(field["label"], lang))
                 if label and (label in normalized or normalized in label):
@@ -1810,9 +1926,7 @@ class DialogueEngine:
         if session.field_index < 0 or session.field_index >= len(session.form_fields):
             return None
         key = session.form_fields[session.field_index]
-        field = dict(self.content.field(key))
-        field["key"] = key
-        return field
+        return self.field(session, key)
 
     def _first_unanswered(self, session: Session) -> int:
         for index, key in enumerate(session.form_fields):
@@ -1892,7 +2006,9 @@ class DialogueEngine:
         )
 
     def _form_ui(self, session: Session) -> dict[str, Any] | None:
-        if session.state not in {"FILL", "REVIEW"} or not session.form_fields:
+        if session.state not in {"FILL", "REVIEW"} or (
+            not session.form_fields and session.form_id != "photo"
+        ):
             return None
         scheme_name = ""
         if session.selected_scheme:
@@ -1902,7 +2018,7 @@ class DialogueEngine:
         for key in session.form_fields:
             if key not in session.answers:
                 continue
-            field = self.content.field(key)
+            field = self.field(session, key)
             saved.append(
                 {
                     "key": key,
@@ -1916,6 +2032,8 @@ class DialogueEngine:
             analysis = session.form_analysis
             ocr = {
                 "title": analysis.get("title", ""),
+                "form_type": analysis.get("form_type", ""),
+                "service": analysis.get("service", ""),
                 "summary": analysis.get("summary", ""),
                 "notes": analysis.get("notes", ""),
                 "fields": [
@@ -1929,11 +2047,12 @@ class DialogueEngine:
                     if item.get("label")
                 ],
             }
-        title = (
-            self._t(session, "form_title", name=scheme_name)
-            if scheme_name
-            else self._t(session, "form_guide_title")
-        )
+        if session.form_id == "photo":
+            title = session.form_title or self._t(session, "form_guide_title")
+        elif scheme_name:
+            title = self._t(session, "form_title", name=scheme_name)
+        else:
+            title = self._t(session, "form_guide_title")
         return {
             "id": session.form_id,
             "title": title,
@@ -1961,7 +2080,7 @@ class DialogueEngine:
         for key in session.form_fields:
             if key not in session.answers:
                 continue
-            field = self.content.field(key)
+            field = self.field(session, key)
             entries.append(
                 {
                     "key": key,

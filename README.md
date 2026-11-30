@@ -72,7 +72,7 @@ Quick checks if it still fails:
 2. **A conversation, not a script.** Say what you need in your own words. The agent asks one short question at a time, remembers earlier answers, and can switch between finding schemes, explaining a scheme and filling a form. The same session can handle “I am a farmer from Bihar”, “what is PM Kisan?”, “fill this form”, or “what does this paper say?”.
 3. **Top 3 schemes.** For the demo profile (Sunita, 38, domestic helper, Pune, ₹8,000 income) the matches are Ayushman Bharat, e-Shram and PM-SYM.
 4. **Explain → checklist → scan → fill → review.** One scheme at a time; max 4 documents; where to go; free warning; photo checks; voice fill; masked review.
-5. **Camera is always available.** The **📷 Form photo** button sits under the mic in every state, so the user can photograph any form at any time, not only when the script reaches a scan step. Gemini Vision returns the printed field labels, a one-line summary and which fields are already filled. The assistant speaks the summary, shows “What I read on the form”, then asks each question aloud. Written Aadhaar, account and phone values are never returned to the app.
+5. **Camera is always available.** The **📷 Form photo** button sits under the mic in every state, so the user can photograph any form at any time, not only when the script reaches a scan step. Gemini Vision returns the printed title, form type, service/department, field labels, a one-line summary and which fields are already filled. The photographed form is authoritative: Sahayak opens a form made only from that photo's blank fields, keeps the printed title, and does not rename it to a bundled scheme or ask Aadhaar/bank questions that are not printed there. Written Aadhaar, account and phone values are never returned to the app.
 6. **Commands anytime:** `dobara bolo`, `dheere`, `matlab kya`, `peeche jao`, `ruko`.
 7. **Updates on request:** “नई योजना बताओ” reads the dated bundled catalog, or a validated live feed if configured.
 8. **Privacy:** Aadhaar, bank account, mobile and ration numbers are masked on screen. No OTP/PIN is requested. **The app never submits a form.** Delete data ends the session.
@@ -113,7 +113,7 @@ docs/                 Pitch deck PDF, demo script, sample feed
 - **No invented freshness.** Without `SCHEME_FEED_URL`, replies say “verified as of YYYY-MM-DD” and point to the official portal. With a feed, the whole payload is validated before being applied; a bad feed rolls back.
 - **Natural voice, graceful fallback.** Replies are spoken by Edge neural voices when the server can reach them, then Gemini TTS, then the browser voice. MP3 chunks are streamed so the first words play as soon as they arrive; repeated lines come from a small in-memory cache. The browser voice always works offline. Speech is never required to use the app.
 - **Spoken language is the interface language.** When the agent hears a different language, `ui.lang` changes the selector, all labels and the listening language together, and stays there until the user speaks or selects another language. Language packs are warmed in the background so this switch is immediate.
-- **The photo is read, not the numbers.** Gemini Vision returns only printed labels, a summary and filled/blank flags. Written Aadhaar, account or phone values are excluded by the prompt and never returned by the API. Tesseract remains a local quality/OCR fallback.
+- **The photo is read, not the numbers.** Gemini Vision returns only the printed title, form type, service/department, labels, summary and filled/blank flags. Written Aadhaar, account or phone values are excluded by the prompt and never returned by the API. The guide asks only blank fields from that photo; it never switches to a predetermined scheme form. Tesseract remains a local quality/OCR fallback.
 - **Deterministic decisions.** Gemini can transcribe, read a form and simplify wording, but cannot select schemes, decide eligibility, or create amounts/documents.
 - **Memory only.** Sessions live in a TTL/LRU map. Aadhaar is never logged. Responses are `Cache-Control: no-store`.
 - **Single worker.** The in-memory store is intentionally process-local; Docker runs one uvicorn worker.
@@ -266,4 +266,4 @@ If GitHub CLI is unavailable, create the repository on github.com and use the pr
 - **Full submission notes:** `submission/README.md`.
 - `app/` — Python backend, agent, rules, voice, vision and authored content
 - `web/` — voice-first PWA with offline shell
-- `tests/` — 236 pytest checks for rules, dialogue, privacy, scan, agent, feed and API
+- `tests/` — 237 pytest checks for rules, dialogue, privacy, scan, agent, feed and API

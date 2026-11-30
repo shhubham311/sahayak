@@ -130,10 +130,12 @@ class ScanService:
         thumb_width, thumb_height = gray.size
         total = thumb_width * thumb_height
         bright_fraction = sum(histogram[246:]) / max(1, total)
+        dark_fraction = sum(histogram[:128]) / max(1, total)
         detail["bright_fraction"] = round(bright_fraction, 3)
-        # Plain white paper is not glare.  Flag only a mostly blown-out frame,
-        # where text detail is likely lost.
-        if bright_fraction > 0.45 and mean > 242:
+        detail["dark_fraction"] = round(dark_fraction, 3)
+        # Plain white paper with black printing is not glare.  Flag only a
+        # blown-out frame that also has almost no dark text left to read.
+        if bright_fraction > 0.6 and mean > 246 and dark_fraction < 0.006:
             return ScanVerdict(False, "glare", "scan_glare", detail=detail)
 
         blur_score = self._blur_score(gray)

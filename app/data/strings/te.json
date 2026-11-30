@@ -206,5 +206,10 @@
   "scan_open": "ఫారం ఫోటో",
   "scan_close": "మూసివేయి",
   "scan_anytime_hint": "మీరు ఎప్పుడైనా ఫారం ఫోటో తీసుకోవచ్చు.",
-  "suggestions_heading": "ఇలా కూడా చెప్పవచ్చు"
+  "suggestions_heading": "ఇలా కూడా చెప్పవచ్చు",
+  "photo_field_question": "{label} కోసం ఏమి రాయాలి?",
+  "photo_blanks_found": "{n} ఖాళీ ఫీల్డ్ కనిపిస్తోంది.",
+  "photo_blanks_found_plural": "{n} ఖాళీ ఫీల్డ్లు కనిపిస్తున్నాయి.",
+  "photo_only_blanks": "ఖాళీ ఫీల్డ్ల గురించే నేను అడుగుతాను.",
+  "photo_all_filled": "కనిపించే ప్రతి ఫీల్డ్ లోనూ ఇప్పటికే సమాధానం ఉంది. మళ్లీ అడగను."
 }

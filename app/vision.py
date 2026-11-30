@@ -44,8 +44,6 @@ class FormReader:
         image: bytes,
         mime_type: str,
         lang: str,
-        scheme_name: str = "",
-        expected_fields: list[str] | None = None,
     ) -> dict[str, Any]:
         if not self.configured:
             raise FormReaderError("vision_not_configured")
@@ -53,17 +51,19 @@ class FormReader:
             raise FormReaderError("empty_image")
 
         language = LANGUAGE_NAMES.get(lang, "Hindi")
-        expected = ", ".join(expected_fields[:12]) if expected_fields else "not provided"
         prompt = (
-            "You read photos of Indian government application forms for a voice assistant. "
-            "The user has limited schooling. Read only what is visible; never guess.\n\n"
-            f"The user is applying for: {scheme_name or 'a government scheme'}.\n"
-            f"Fields in this app's guide, for context only: {expected}.\n\n"
+            "You read photos of printed Indian forms for a voice assistant. "
+            "The user has limited schooling. Read only what is visible; never guess. "
+            "Do not map the photo to a known government scheme, and do not use any "
+            "context from the conversation. The photograph is the only source.\n\n"
             "Return JSON only, matching the schema.\n"
-            "- title: the printed form title, or an empty string.\n"
+            "- title: copy the printed form title exactly, or an empty string if no title is visible.\n"
+            "- form_type: the printed kind of form, such as application, registration or rating. "
+            "Empty if not printed.\n"
+            "- service: the printed department, service or scheme name. Empty if not printed.\n"
             "- language: the main printed language.\n"
             f"- summary: one short sentence in {language} saying what this form is for. "
-            "Use very simple words. If unsure, say the user should check at the counter.\n"
+            "Use only visible words. If unsure, say the user should check at the counter.\n"
             "- fields: up to 15 fields in reading order. For each field:\n"
             "  - label: the printed label exactly as seen.\n"
             f"  - plain: a very simple explanation in {language}, at most 12 words, "
@@ -97,6 +97,8 @@ class FormReader:
                     "type": "OBJECT",
                     "properties": {
                         "title": {"type": "STRING"},
+                        "form_type": {"type": "STRING"},
+                        "service": {"type": "STRING"},
                         "language": {"type": "STRING"},
                         "summary": {"type": "STRING"},
                         "fields": {
@@ -120,9 +122,13 @@ class FormReader:
                         },
                         "notes": {"type": "STRING"},
                     },
-                    "required": ["title", "language", "summary", "fields", "notes"],
+                    "required": [
+                        "title", "form_type", "service", "language", "summary", "fields", "notes"
+                    ],
                     "propertyOrdering": [
                         "title",
+                        "form_type",
+                        "service",
                         "language",
                         "summary",
                         "fields",
@@ -185,6 +191,8 @@ class FormReader:
                 )
         return {
             "title": _clean(data.get("title"), 160),
+            "form_type": _clean(data.get("form_type"), 80),
+            "service": _clean(data.get("service"), 120),
             "language": _clean(data.get("language"), 40),
             "summary": _clean(data.get("summary"), 300),
             "fields": fields[:15],

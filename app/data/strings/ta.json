@@ -206,5 +206,10 @@
   "scan_open": "படிவப் புகைப்படம்",
   "scan_close": "மூடு",
   "scan_anytime_hint": "எப்போது வேண்டுமானாலும் படிவத்தைப் புகைப்படம் எடுக்கலாம்.",
-  "suggestions_heading": "இதையும் சொல்லலாம்"
+  "suggestions_heading": "இதையும் சொல்லலாம்",
+  "photo_field_question": "{label} இல் என்ன எழுத வேண்டும்?",
+  "photo_blanks_found": "{n} காலியிடம் தெரிகிறது.",
+  "photo_blanks_found_plural": "{n} காலியிடங்கள் தெரிகின்றன.",
+  "photo_only_blanks": "காலியிடங்களைப் பற்றியே நான் கேட்பேன்.",
+  "photo_all_filled": "தெரியும் ஒவ்வொரு இடத்திலும் ஏற்கனவே பதில் உள்ளது. மீண்டும் கேட்க மாட்டேன்."
 }

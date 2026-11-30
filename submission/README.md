@@ -47,7 +47,7 @@ Fallback live link (ngrok): not currently running.
 
 ## Checks
 
-- `pytest`: 236 passed
+- `pytest`: 237 passed
 - `node --check web/app.js`: OK
 - `docker compose config`: OK
 - Public GitHub repo: confirmed

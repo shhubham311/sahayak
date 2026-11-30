@@ -206,5 +206,10 @@
   "scan_open": "Form photo",
   "scan_close": "Close",
   "scan_anytime_hint": "You can photograph any form at any time.",
-  "suggestions_heading": "You can also say"
+  "suggestions_heading": "You can also say",
+  "photo_field_question": "What should I write for {label}?",
+  "photo_blanks_found": "I can see {n} blank field.",
+  "photo_blanks_found_plural": "I can see {n} blank fields.",
+  "photo_only_blanks": "I will ask only the blank fields.",
+  "photo_all_filled": "Every visible field already has an answer. I will not ask you to repeat it."
 }

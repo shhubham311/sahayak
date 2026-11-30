@@ -34,7 +34,9 @@ class Session:
     selected_scheme: str | None = None
     checklist: dict[str, Any] | None = None
     form_id: str | None = None
+    form_title: str = ""
     form_fields: list[str] = field(default_factory=list)
+    photo_fields: dict[str, dict[str, Any]] = field(default_factory=dict)
     field_index: int = 0
     answers: dict[str, str] = field(default_factory=dict)
     field_failures: int = 0
@@ -78,7 +80,9 @@ class Session:
         self.selected_scheme = None
         self.checklist = None
         self.form_id = None
+        self.form_title = ""
         self.form_fields = []
+        self.photo_fields = {}
         self.field_index = 0
         self.answers = {}
         self.field_failures = 0

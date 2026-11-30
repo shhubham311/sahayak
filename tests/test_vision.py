@@ -26,6 +26,8 @@ def _analysis_payload() -> str:
     return json.dumps(
         {
             "title": "  GOVERNMENT FORM - SAMPLE  ",
+            "form_type": "  rating  ",
+            "service": "  Bank service  ",
             "language": "English",
             "summary": "This is an e-Shram form. Check it at the counter.",
             "fields": [
@@ -49,14 +51,10 @@ def test_form_reader_returns_only_labels_and_filled_flags(settings, monkeypatch)
         return FakeResponse(_analysis_payload())
 
     monkeypatch.setattr("app.vision.httpx.post", fake_post)
-    result = service.analyze(
-        b"image-bytes",
-        "image/png",
-        "hi",
-        "e-Shram",
-        ["Full name", "Aadhaar"],
-    )
+    result = service.analyze(b"image-bytes", "image/png", "hi")
     assert result["title"] == "GOVERNMENT FORM - SAMPLE"
+    assert result["form_type"] == "rating"
+    assert result["service"] == "Bank service"
     assert len(result["fields"]) == 3
     assert result["fields"][0] == {
         "label": "1. Full name:",
@@ -72,7 +70,8 @@ def test_form_reader_returns_only_labels_and_filled_flags(settings, monkeypatch)
     body = request["json"]
     assert body["contents"][0]["parts"][1]["inline_data"]["mime_type"] == "image/png"
     assert body["generationConfig"]["responseMimeType"] == "application/json"
-    assert "e-Shram" in body["contents"][0]["parts"][0]["text"]
+    assert "e-Shram" not in body["contents"][0]["parts"][0]["text"]
+    assert "photograph is the only source" in body["contents"][0]["parts"][0]["text"]
     assert "Never transcribe Aadhaar" in body["contents"][0]["parts"][0]["text"]
 
 
@@ -94,11 +93,13 @@ def test_scan_route_uses_vision_analysis(api_client, sample_form_bytes: bytes, m
     class FakeReader:
         configured = True
 
-        def analyze(self, image, mime, lang, scheme_name="", expected=None):
+        def analyze(self, image, mime, lang):
             assert image
             assert mime == "image/png"
             return {
                 "title": "SAMPLE FORM",
+                "form_type": "application",
+                "service": "Bank service",
                 "language": "English",
                 "summary": "This form is for e-Shram.",
                 "fields": [
@@ -123,7 +124,9 @@ def test_scan_route_uses_vision_analysis(api_client, sample_form_bytes: bytes, m
     assert payload["turn"]["state"] == "FILL"
     assert payload["turn"]["ui"]["form"]["ocr"]["fields"][0]["label"] == "Your name"
     assert "I read your form" in payload["turn"]["say"]
-    assert "Your name" in payload["turn"]["say"]
+    assert "Full name" in payload["turn"]["say"]
+    assert payload["turn"]["ui"]["form"]["title"] == "SAMPLE FORM"
+    assert payload["turn"]["ui"]["form"]["ocr"]["service"] == "Bank service"
 
 
 def test_tts_route_returns_audio(api_client, monkeypatch):

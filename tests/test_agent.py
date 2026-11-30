@@ -209,12 +209,10 @@ def test_agent_can_read_photo_labels_without_written_values(
         assert "1234" not in str(item)
 
 
-def test_scan_reply_opens_the_guessed_scheme_form(
+def test_scan_reply_uses_only_photo_fields(
     make_agent, engine: DialogueEngine, store: SessionStore
 ) -> None:
-    agent, _provider = make_agent(
-        [LLMReply(text="I read a PM Kisan form. What is the farmer's full name?")]
-    )
+    agent, provider = make_agent([])
     session = new_session(engine, store)
     analysis = {
         "title": "PM Kisan Samman Nidhi",
@@ -228,10 +226,43 @@ def test_scan_reply_opens_the_guessed_scheme_form(
     result = asyncio.run(agent.respond_to_scan(session, analysis))
 
     assert session.state == "FILL"
-    assert session.form_id == "pmkisan"
+    assert session.form_id == "photo"
+    assert session.selected_scheme is None
     assert session.form_analysis == analysis
-    assert "PM Kisan" in result.say
+    assert "Farmer Name" in result.say
+    assert "Aadhaar" not in result.say
+    assert session.form_fields == ["photo_1"]
     assert result.ui["form"]["source"] == "scan"
+    assert provider.calls == [], "the scan reply must be grounded in OCR, not generated"
+
+
+def test_bank_rating_photo_does_not_become_a_scheme_form(
+    make_agent, engine: DialogueEngine, store: SessionStore
+) -> None:
+    agent, _provider = make_agent([])
+    session = new_session(engine, store)
+    analysis = {
+        "title": "Bank Rating Form",
+        "form_type": "rating",
+        "service": "Bank service",
+        "summary": "Rate the bank service.",
+        "notes": "",
+        "fields": [
+            {"label": "Branch name", "plain": "Branch", "filled": False},
+            {"label": "Customer rating", "plain": "Rating", "filled": False},
+        ],
+    }
+
+    result = asyncio.run(agent.respond_to_scan(session, analysis))
+
+    assert session.state == "FILL"
+    assert session.form_id == "photo"
+    assert session.selected_scheme is None
+    assert "Aadhaar" not in result.say
+    assert "Jan Dhan" not in result.say
+    assert "Branch name" in result.say
+    assert result.ui["form"]["title"] == "Bank Rating Form"
+    assert result.ui["form"]["ocr"]["form_type"] == "rating"
 
 
 def test_tool_budget_forces_a_spoken_answer(

@@ -206,5 +206,10 @@
   "scan_open": "फॉर्मचा फोटो",
   "scan_close": "बंद करा",
   "scan_anytime_hint": "तुम्ही कधीही फॉर्मचा फोटो घेऊ शकता.",
-  "suggestions_heading": "तुम्ही हेही म्हणू शकता"
+  "suggestions_heading": "तुम्ही हेही म्हणू शकता",
+  "photo_field_question": "{label} साठी काय लिहू?",
+  "photo_blanks_found": "मला {n} रिक्त जागा दिसते आहे.",
+  "photo_blanks_found_plural": "मला {n} रिक्त जागा दिसत आहेत.",
+  "photo_only_blanks": "मी फक्त रिक्त जागांबद्दल विचारेन.",
+  "photo_all_filled": "प्रत्यक्ष दिसणाऱ्या प्रत्येक जागेत आधीच उत्तर आहे. मी ते पुन्हा विचारणार नाही."
 }

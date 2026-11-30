@@ -206,5 +206,10 @@
   "scan_open": "ফর্মের ছবি",
   "scan_close": "বন্ধ করুন",
   "scan_anytime_hint": "আপনি যেকোনো সময় ফর্মের ছবি নিতে পারেন।",
-  "suggestions_heading": "আপনি এটাও বলতে পারেন"
+  "suggestions_heading": "আপনি এটাও বলতে পারেন",
+  "photo_field_question": "{label} এর জন্য কী লিখব?",
+  "photo_blanks_found": "আমি {n}টি ফাঁকা ঘর দেখতে পাচ্ছি।",
+  "photo_blanks_found_plural": "আমি {n}টি ফাঁকা ঘর দেখতে পাচ্ছি।",
+  "photo_only_blanks": "আমি শুধু ফাঁকা ঘরগুলোর কথাই জিজ্ঞাসা করব।",
+  "photo_all_filled": "দৃশ্যমান প্রতিটি ঘরে আগে থেকেই উত্তর আছে। আমি আবার জিজ্ঞাসা করব না।"
 }

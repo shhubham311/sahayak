@@ -206,5 +206,10 @@
   "scan_open": "फॉर्म की फोटो",
   "scan_close": "बंद करें",
   "scan_anytime_hint": "आप किसी भी समय फॉर्म की फोटो ले सकते हैं।",
-  "suggestions_heading": "आप यह भी कह सकते हैं"
+  "suggestions_heading": "आप यह भी कह सकते हैं",
+  "photo_field_question": "{label} के लिए क्या लिखूँ?",
+  "photo_blanks_found": "मुझे {n} खाली खाना दिख रहा है।",
+  "photo_blanks_found_plural": "मुझे {n} खाली खाने दिख रहे हैं।",
+  "photo_only_blanks": "मैं सिर्फ खाली खानों के बारे में पूछूँगी।",
+  "photo_all_filled": "हर दिखने वाले खाने में पहले से जवाब है। मैं उसे दोबारा नहीं पूछूँगी।"
 }
