@@ -24,23 +24,23 @@
 
 **Voice tools.** Browser Web Speech for speech recognition, with server-side Gemini transcription as a fallback when the browser service is unreachable. Natural replies use free Edge neural Indian voices; the device voice is the final fallback. Gemini TTS is used only if Edge fails.
 
-**AI models.** Gemini 3.5 Flash Lite is the fast default tool-using agent. It can call 14 deterministic tools: update profile, find schemes, explain a scheme, choose a scheme, start/open/review a form, save an answer, read a form photo, set language or speed, load a demo, and fetch catalog updates.
+**AI models.** Gemini 3.5 Flash Lite is the only model provider for the tool-using agent. No local model server is needed. It can call 14 deterministic tools: update profile, find schemes, explain a scheme, choose a scheme, start/open/review a form, save an answer, read a form photo, set language or speed, load a demo, and fetch catalog updates.
 
-**Vision.** Gemini Vision reads only printed field labels, what each line means, what kind of answer belongs there, and filled/blank status from a form photo. Written Aadhaar, account and phone values are excluded from the response. The photo session never stores an answer. Tesseract OCR remains a local fallback.
+**Image understanding.** Gemini Vision is used for form photos when a key is configured. It reads only printed field labels, what each line means, what kind of answer belongs there, and filled/blank status. Written Aadhaar, account and phone values are excluded from the response. The photo session never stores an answer. Tesseract OCR remains a local fallback.
 
 **Facts and rules.** All scheme facts live in reviewed JSON and deterministic Python rules. The model is allowed to choose a tool and phrase a reply, but it is not allowed to invent an eligibility rule, amount or document.
 
-**Local option.** Ollama with `qwen2.5:7b-instruct` can run the same tool loop locally. It is slower and needs supervision today, but it removes API-key dependence for a future deployment.
+**No local model to host.** Gemini is the only model provider. With no key, `/api/capabilities` reports `key_not_set` and the authored dialogue engine answers locally from reviewed rules and content. Nothing needs to be installed or served on the device.
 
 ## 4. What if a dependency gets costly or stops working
 
 **No key, no problem.** The app starts with no `.env` and no secret key. Capabilities show `key_not_set`; the authored dialogue engine still answers, finds schemes and guides forms.
 
-**Expensive or rate-limited APIs.** Switch `AGENT_PROVIDER` to `ollama` for local tool calling, keep Edge/browser voices, and disable Gemini Vision to use local Tesseract. The rules engine and all scheme content are local and free.
+**Expensive or rate-limited APIs.** Keep Edge/browser voices, set `VISION_ENABLED=false` to skip Gemini Vision and use local Tesseract, or remove `GEMINI_API_KEY` to use the authored dialogue engine. The rules engine and all scheme content are local and free.
 
 **Speech service failure.** If browser recognition returns a network error, the app offers Gemini transcription once, then falls back to typing. If natural TTS fails, browser speech takes over. The user is never left with a dead mic or a silent screen.
 
-**Model hallucination.** Deterministic tools are the source of truth. Prompts forbid submitting claims and sensitive data. Tests cover privacy, rules, language persistence, photo-grounded read-only guides and offline fallback; 241 tests pass.
+**Model hallucination.** Deterministic tools are the source of truth. Prompts forbid submitting claims and sensitive data. Tests cover privacy, rules, language persistence, photo-grounded read-only guides and offline fallback; 242 tests pass.
 
 ## 5. Launch plan
 

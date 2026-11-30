@@ -11,7 +11,8 @@
 
 - Open: **http://localhost:3000**
 - `docker-compose.yml` publishes `3000:3000`.
-- No `.env` is required. Optional keys go in `.env.example`; without keys the app shows `key_not_set` and uses the authored dialogue engine, browser voice, and local rules.
+- No `.env` is required. Optional keys go in `.env.example`; without keys the app shows `key_not_set` and uses the authored dialogue engine, browser voice, and local rules. Gemini is the only model provider; no local model server is needed.
+- Gemini Vision provides form-photo image understanding when `GEMINI_API_KEY` is set. Without a key it is not called, and the local Tesseract/authored guide fallback is used.
 - Prototype scope: the bundled catalogue is a small reviewed sample of 12 schemes, not the full set of Indian government schemes. The future app will add many more schemes, regular validated updates, more languages and dialects, more form guides and better photographed-form explanations.
 
 Verified locally from a copy with **no `.env` and no key environment variables**:
@@ -48,7 +49,7 @@ Fallback live link (ngrok): not currently running.
 
 ## Checks
 
-- `pytest`: 241 passed
+- `pytest`: 242 passed
 - `node --check web/app.js`: OK
 - `docker compose config`: OK
 - Public GitHub repo: confirmed

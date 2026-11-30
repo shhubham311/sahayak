@@ -156,7 +156,7 @@ def api_client(
     monkeypatch.setattr(main, "scanner", scanner)
     engine = DialogueEngine(content, store, updates)
     monkeypatch.setattr(main, "engine", engine)
-    # Tests must stay offline: a real agent would try Ollama or Gemini.
+    # Tests must stay offline: a real agent would call Gemini.
     monkeypatch.setattr(
         main,
         "agent",

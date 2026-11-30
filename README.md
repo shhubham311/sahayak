@@ -4,7 +4,7 @@
 
 Sahayak is a hackathon prototype for a low-bandwidth PWA that helps low-literacy users in India discover government schemes and understand forms by speaking. It defaults to English and also supports Hindi/Hinglish, Marathi, Bengali, Tamil and Telugu. The assistant detects the language you speak and replies in it; you can also switch explicitly with “speak Hindi” / “हिंदी में बोलो”. It can listen hands-free, answer in a natural Indian voice, guide an authored form field by field, and read a photographed form aloud as a guide while the user fills the paper themselves.
 
-The conversation is run by a tool-using agent, so the user can talk naturally instead of following a fixed script. The agent can call the eligibility rules, read a named scheme, open a checklist, guide an authored form answer by answer, or explain a photographed form read-only at any time. Gemini is the fast default; a local open-source Qwen model can be selected through Ollama. The rules engine remains the only source of eligibility, amounts, documents and scheme facts. Gemini voice, vision OCR and plain-language replies are optional and require a server-side API key; natural speech uses free Edge neural voices and always falls back to the device voice.
+The conversation is run by a tool-using agent, so the user can talk naturally instead of following a fixed script. The agent can call the eligibility rules, read a named scheme, open a checklist, guide an authored form answer by answer, or explain a photographed form read-only at any time. Gemini is the only model provider; without a key the deterministic dialogue engine handles the conversation locally. The rules engine remains the only source of eligibility, amounts, documents and scheme facts. Gemini Vision powers form-photo image understanding, and Gemini speech/reply features are optional and require a server-side API key; natural speech uses free Edge neural voices and always falls back to the device voice.
 
 The assistant never guesses eligibility, amounts or “latest” news. Eligibility is decided by a deterministic rules engine over reviewed JSON. No API key is needed to start.
 
@@ -18,7 +18,7 @@ Many changes and updates are planned for the full product:
 - more Indian languages and dialects, with field feedback to improve wording;
 - durable sessions, authenticated CSC/Anganwadi partner workflows and audit trails;
 - more form templates and better photographed-form explanations, still with user-written answers;
-- offline/local model options, lower-cost voice pipelines and stronger privacy controls.
+- offline-first rules and browser/device voices, lower-cost speech pipelines and stronger privacy controls, with no local model server to host.
 
 The prototype keeps all facts and rules in reviewed JSON and deterministic Python, so new schemes and features can be added without retraining the agent.
 
@@ -101,7 +101,7 @@ A scripted 2-minute recording guide is in [`docs/demo-video-script.md`](docs/dem
 web/                  Plain HTML/CSS/JS PWA, service worker, icons, sample form
 app/main.py           FastAPI routes, rate limits, static hosting, startup refresh
 app/agent.py          Conversational tool loop; never decides eligibility itself
-app/agent_providers.py Gemini function calling + local Ollama tool calls
+app/agent_providers.py Gemini function calling (only model provider)
 app/dialogue.py       Deterministic fallback and the GREET→…→REVIEW state machine
 app/rules.py          Deterministic eligibility + scoring (no LLM decisions)
 app/nlu.py            Commands, language detection, yes/no, field parsers, redaction
@@ -186,23 +186,23 @@ Local Hindi OCR is often unavailable; in that case the photo-quality check still
 
 ---
 
-## Agent providers
+## Agent and fallback
 
-The agent has two interchangeable brains and the same 14 tools. It cannot decide eligibility, amounts or documents; it can only read them through `find_schemes`, `get_scheme`, `start_form` and the other tools.
+The tool-using agent uses **Gemini only** and has the same 14 tools. It cannot decide eligibility, amounts or documents; it can only read them through `find_schemes`, `get_scheme`, `start_form`, `read_form_photo` and the other tools.
 
-**Gemini (default).** With `GEMINI_API_KEY` set, `AGENT_PROVIDER=auto` uses `gemini-3.5-flash-lite`. Each turn takes roughly 2–5 seconds including one or two tool rounds.
+**Gemini.** With `GEMINI_API_KEY` set, the agent uses `gemini-3.5-flash-lite` by default. Each turn takes roughly 2–5 seconds including one or two tool rounds. No local model server is needed or supported.
 
-**Local open-source model.** [Ollama](https://ollama.com) runs the same tools on the user's machine, with no cloud key:
+**No key, no server.** Without `GEMINI_API_KEY`, the agent is simply not configured and the authored `DialogueEngine` answers locally from reviewed content and deterministic rules. If Gemini errors or times out mid-session, the same local engine takes over. This keeps the prototype runnable with no secret keys and nothing to host.
 
-```bash
-ollama serve
-ollama pull qwen2.5:7b-instruct
-AGENT_PROVIDER=ollama .venv/bin/python -m app.main
-```
+The agent's system prompt is in `app/agent.py`; tool declarations are the `TOOLS` list in the same file. The browser shows an always-available **📷 Form photo** button, so a photo can be uploaded in any state and the agent will explain it as a read-only guide.
 
-A 7B model on a laptop is slower and less reliable than Gemini; the app still falls back to the authored dialogue if it errors or times out. The deterministic `DialogueEngine` remains the offline fallback for both providers.
+---
 
-The agent's system prompt is in `app/agent.py`; tool declarations are the `TOOLS` list in the same file. The browser shows an always-available **📷 Form photo** button, so a photo can be uploaded in any state and the agent will open the matching form.
+## Image understanding
+
+**Gemini Vision is the image-understanding service for form photos.** It is used only when `GEMINI_API_KEY` is set and `VISION_ENABLED=true`; `/api/capabilities` reports `form_vision` as `key_not_set` otherwise. Gemini Vision returns the printed title, field labels, what each line means, the kind of answer expected, a one-line summary and filled/blank flags. It never returns written Aadhaar, account or phone values, and the photo guide never stores what the user writes on paper.
+
+If the key is absent, Gemini Vision is not called. The app still runs the local photo-quality check and Tesseract OCR when installed, and falls back to the authored form guide. The screenshot image itself is processed in memory and is not saved to disk.
 
 ---
 
@@ -217,19 +217,15 @@ Copy `.env.example` to `.env` or pass variables to Docker Compose. **Everything 
 | `MAX_UPLOAD_BYTES` | `6291456` | Photo size cap |
 | `LOG_UTTERANCES` | `false` | Keep false for privacy |
 | `OCR_ENABLED` / `OCR_LANGUAGES` | `true` / `eng+hin` | Local Tesseract quality/OCR fallback |
-| `GEMINI_API_KEY` | empty | Enables speech transcription, form vision, the default agent and Gemini TTS fallback |
+| `GEMINI_API_KEY` | empty | Enables speech transcription, Gemini Vision image understanding, the agent and Gemini TTS fallback |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model for transcription, the agent and reply simplification |
 | `GEMINI_TIMEOUT_SECONDS` | `20` | Gemini request timeout |
 | `GEMINI_REPLY_TIMEOUT_SECONDS` | `8` | Shorter timeout for optional reply simplification |
-| `AGENT_ENABLED` | `true` | Turn on the tool-using conversational agent |
-| `AGENT_PROVIDER` | `auto` | `auto`, `gemini` or `ollama`; auto prefers Gemini when a key is set |
-| `AGENT_MODEL` | empty | Override the provider's default model |
+| `AGENT_ENABLED` | `true` | Use the Gemini agent when a key is set; otherwise use the authored engine |
+| `AGENT_MODEL` | empty | Override the Gemini model used by the agent |
 | `AGENT_TIMEOUT_SECONDS` | `30` | Gemini agent request timeout |
 | `AGENT_MAX_TOOL_ROUNDS` | `4` | Tool-call rounds before forcing a spoken answer |
 | `AGENT_MAX_HISTORY` | `12` | Conversation turns kept in memory per session |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Local Ollama server |
-| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | Open-source local model |
-| `OLLAMA_TIMEOUT_SECONDS` | `60` | Local model timeout |
 | `VISION_ENABLED` | `true` | Read form photos with Gemini Vision when a key is set |
 | `GEMINI_VISION_MODEL` | `gemini-3.5-flash-lite` | Vision model; returns labels, meanings, expected answers and filled/blank flags only |
 | `GEMINI_VISION_TIMEOUT_SECONDS` | `30` | Form-reading timeout |
@@ -251,7 +247,7 @@ Copy `.env.example` to `.env` or pass variables to Docker Compose. **Everything 
 - Sensitive answers are masked on screen; speech may read Aadhaar/account/phone in groups of four only.
 - No OTP, PIN or password is ever requested.
 - Natural speech uses Microsoft Edge's neural voice service when available. The text of the reply is sent there for synthesis; it is not stored by Sahayak. If Edge is unreachable, Gemini TTS is tried, then the device voice.
-- A form photo is sent to Gemini only after the user takes/uploads it, and only to read the printed fields. The vision prompt forbids returning written Aadhaar, account or phone values; only filled/blank flags come back. The image is processed in memory and not written to disk.
+- A form photo is sent to Gemini Vision only after the user takes/uploads it, and only for image understanding of the printed fields. The vision prompt forbids returning written Aadhaar, account or phone values; only labels, meanings, expected answer kinds and filled/blank flags come back. The image is processed in memory and not written to disk.
 - Deleting a session or saying `bye` removes the in-memory record. No database or analytics is configured.
 - For real deployment, add HTTPS, audited scheme content, consent copy and a reviewed accessibility pass.
 
@@ -280,4 +276,4 @@ If GitHub CLI is unavailable, create the repository on github.com and use the pr
 - **Full submission notes:** `submission/README.md`.
 - `app/` — Python backend, agent, rules, voice, vision and authored content
 - `web/` — voice-first PWA with offline shell
-- `tests/` — 241 pytest checks for rules, dialogue, privacy, scan, agent, feed and API
+- `tests/` — 242 pytest checks for rules, dialogue, privacy, scan, agent, feed and API

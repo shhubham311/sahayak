@@ -1,8 +1,8 @@
-"""LLM providers for the conversational agent.
+"""Gemini function-calling provider for the conversational agent.
 
-Both providers receive the same neutral transcript and tool declarations, so
-the agent loop, tools and safety rules are identical whether it runs on Gemini
-or on a local open-source model through Ollama.
+Gemini receives the neutral transcript and tool declarations used by the agent
+loop.  Without a key, no provider is built and the deterministic dialogue
+engine handles the conversation locally.
 
 Neutral message shapes::
 
@@ -217,114 +217,8 @@ class GeminiProvider(BaseProvider):
         return LLMReply(text=text, tool_calls=calls, raw_parts=parts)
 
 
-class OllamaProvider(BaseProvider):
-    name = "ollama"
-
-    @property
-    def model(self) -> str:
-        return self.settings.agent_model or self.settings.ollama_model
-
-    def chat(
-        self,
-        system: str,
-        messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]],
-    ) -> LLMReply:
-        wire: list[dict[str, Any]] = [{"role": "system", "content": system}]
-        for message in messages:
-            role = message.get("role")
-            if role == "user":
-                wire.append(
-                    {"role": "user", "content": str(message.get("text") or "")}
-                )
-            elif role == "assistant":
-                item: dict[str, Any] = {
-                    "role": "assistant",
-                    "content": str(message.get("text") or ""),
-                }
-                if message.get("tool_calls"):
-                    item["tool_calls"] = [
-                        {
-                            "function": {
-                                "name": call.get("name", ""),
-                                "arguments": call.get("args") or {},
-                            }
-                        }
-                        for call in message["tool_calls"]
-                    ]
-                wire.append(item)
-            elif role == "tool":
-                wire.append(
-                    {
-                        "role": "tool",
-                        "tool_name": message.get("name", ""),
-                        "content": json.dumps(
-                            message.get("result"), ensure_ascii=False
-                        ),
-                    }
-                )
-
-        payload: dict[str, Any] = {
-            "model": self.model,
-            "messages": wire,
-            "stream": False,
-            "options": {"temperature": 0.65, "num_predict": 640},
-        }
-        if tools:
-            payload["tools"] = [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": tool["name"],
-                        "description": tool["description"],
-                        "parameters": tool["parameters"],
-                    },
-                }
-                for tool in tools
-            ]
-
-        try:
-            response = httpx.post(
-                f"{self.settings.ollama_base_url}/api/chat",
-                json=payload,
-                timeout=self.settings.ollama_timeout_seconds,
-            )
-            response.raise_for_status()
-            body = response.json()
-        except httpx.TimeoutException as exc:
-            raise AgentLLMError("agent_timeout") from exc
-        except (httpx.HTTPError, ValueError) as exc:
-            raise AgentLLMError("agent_request_failed") from exc
-
-        message = body.get("message") or {}
-        text = str(message.get("content") or "").strip()
-        calls: list[ToolCall] = []
-        for call in message.get("tool_calls") or []:
-            function = call.get("function") or {}
-            name = function.get("name")
-            if not name:
-                continue
-            args = function.get("arguments") or {}
-            if isinstance(args, str):
-                try:
-                    args = json.loads(args)
-                except json.JSONDecodeError:
-                    args = {}
-            if not isinstance(args, dict):
-                args = {}
-            calls.append(ToolCall(name=str(name), args=args))
-
-        if not text and not calls:
-            raise AgentLLMError("agent_empty_response")
-        return LLMReply(text=text, tool_calls=calls)
-
-
-def build_provider(
-    settings: Settings, provider: str | None = None
-) -> BaseProvider | None:
-    name = (provider or settings.agent_provider_name).strip().lower()
-    if name == "gemini":
-        return GeminiProvider(settings) if settings.gemini_configured else None
-    if name == "ollama":
-        return OllamaProvider(settings)
-    return None
+def build_provider(settings: Settings) -> BaseProvider | None:
+    """Build the Gemini provider, or None when no key is configured."""
+    if not settings.agent_enabled or not settings.gemini_configured:
+        return None
+    return GeminiProvider(settings)

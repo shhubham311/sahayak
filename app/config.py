@@ -104,18 +104,14 @@ class Settings:
     gemini_tts_voice: str = os.getenv("GEMINI_TTS_VOICE", "Kore")
     vision_enabled: bool = _bool("VISION_ENABLED", True)
 
-    # Conversational agent.  Gemini is the fast default; Ollama runs a local
-    # open-source model with exactly the same tools.  The deterministic rules
-    # still own eligibility and the form data.
+    # Conversational agent.  Gemini is the only model provider; no local model
+    # server is needed.  Without a key, the deterministic DialogueEngine handles
+    # the conversation and the rules still own eligibility and form data.
     agent_enabled: bool = _bool("AGENT_ENABLED", True)
-    agent_provider: str = os.getenv("AGENT_PROVIDER", "auto").strip().lower()
     agent_model: str = os.getenv("AGENT_MODEL", "").strip()
     agent_timeout_seconds: float = _float("AGENT_TIMEOUT_SECONDS", 30.0)
     agent_max_tool_rounds: int = _int("AGENT_MAX_TOOL_ROUNDS", 4)
     agent_max_history: int = _int("AGENT_MAX_HISTORY", 12)
-    ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-    ollama_model: str = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
-    ollama_timeout_seconds: float = _float("OLLAMA_TIMEOUT_SECONDS", 60.0)
 
     # Natural speech output.  Edge's free neural voices are used first; the
     # browser voice is always the final fallback.  No key is required.
@@ -161,27 +157,15 @@ class Settings:
 
     @property
     def agent_provider_name(self) -> str:
-        if not self.agent_enabled:
-            return "off"
-        if self.agent_provider in {"gemini", "ollama"}:
-            return self.agent_provider
-        return "gemini" if self.gemini_configured else "ollama"
+        return "off" if not self.agent_enabled else "gemini"
 
     @property
     def agent_configured(self) -> bool:
-        if not self.agent_enabled:
-            return False
-        if self.agent_provider_name == "gemini":
-            return self.gemini_configured
-        return True
+        return self.agent_enabled and self.gemini_configured
 
     @property
     def agent_model_name(self) -> str:
-        if self.agent_model:
-            return self.agent_model
-        if self.agent_provider_name == "gemini":
-            return self.gemini_model
-        return self.ollama_model
+        return self.agent_model or self.gemini_model
 
     @property
     def tts_configured(self) -> bool:

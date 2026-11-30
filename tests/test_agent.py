@@ -10,7 +10,13 @@ import pytest
 
 import app.main as main
 from app.agent import Agent
-from app.agent_providers import AgentLLMError, LLMReply, ToolCall
+from app.agent_providers import (
+    AgentLLMError,
+    GeminiProvider,
+    LLMReply,
+    ToolCall,
+    build_provider,
+)
 from app.config import Settings
 from app.content import Content
 from app.dialogue import DialogueEngine
@@ -72,6 +78,20 @@ def new_session(engine: DialogueEngine, store: SessionStore) -> Session:
     session = store.get(created.session_id or "")
     assert session is not None
     return session
+
+
+def test_gemini_is_the_only_model_provider() -> None:
+    offline = Settings(gemini_api_key="", agent_enabled=True)
+
+    assert offline.agent_provider_name == "gemini"
+    assert offline.agent_configured is False
+    assert build_provider(offline) is None
+
+    online = Settings(gemini_api_key="test-key", agent_enabled=True)
+    provider = build_provider(online)
+
+    assert isinstance(provider, GeminiProvider)
+    assert provider.model == online.gemini_model
 
 
 def test_agent_saves_facts_then_uses_rules_for_matches(
