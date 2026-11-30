@@ -8,6 +8,8 @@ The conversation is run by a tool-using agent, so the user can talk naturally in
 
 The assistant never guesses eligibility, amounts or “latest” news. Eligibility is decided by a deterministic rules engine over reviewed JSON. No API key is needed to start.
 
+**Live demo (HTTPS):** https://cursor-resistance-meet-daily.trycloudflare.com
+
 ---
 
 ## Quick start
@@ -255,13 +257,13 @@ If GitHub CLI is unavailable, create the repository on github.com and use the pr
 
 ---
 
-## Deliverables in this folder
+## Submission pack
 
-- `README.md` — this handoff
-- `docs/pitch-deck.pdf` — 6-slide pitch deck (regenerate with `tools/make_assets.py`)
-- `docs/demo-video-script.md` — under-3-minute recording script
-- `docs/demo-video.mp4` — 2.5-minute silent explainer video artifact
-- `docs/feed-example.json` — sample validated catalog feed
-- `web/` — installable PWA with offline shell
-- `app/` — Python backend and all authored content
-- `tests/` — pytest suite for rules, dialogue, privacy, scan, feed and API
+- **Code:** public GitHub repo `shhubham311/sahayak`; start with `docker compose up --build` and open `http://localhost:3000`.
+- **Live demo:** https://cursor-resistance-meet-daily.trycloudflare.com (HTTPS tunnel to this machine; mic and camera work).
+- **Demo video:** `submission/sahayak-demo.mp4` — 1:08 narrated recording with YouTube title, description and script in `submission/demo-video-script.md`.
+- **Pitch deck:** `submission/pitch-deck.pdf` — text-first 6-slide deck; source in `submission/pitch-deck.md`.
+- **Full submission notes:** `submission/README.md`.
+- `app/` — Python backend, agent, rules, voice, vision and authored content
+- `web/` — voice-first PWA with offline shell
+- `tests/` — 236 pytest checks for rules, dialogue, privacy, scan, agent, feed and API
