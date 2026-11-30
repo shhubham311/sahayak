@@ -18,16 +18,20 @@ from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .agent import TOOLS, Agent, AgentLLMError
 from .config import settings
 from .content import DEFAULT_LANG, LANGS, Content
 from .dialogue import DialogueEngine
+from .gemini import GeminiError, GeminiService
 from .scan import ScanService
 from .sessions import SessionStore
 from .updates import CatalogUpdates
+from .vision import FormReader, FormReaderError
+from .voice import SpeechError, SpeechService
 
 logging.basicConfig(level=settings.log_level.upper())
 logger = logging.getLogger("sahayak")
@@ -37,6 +41,10 @@ store = SessionStore(settings)
 updates = CatalogUpdates(content, settings)
 scanner = ScanService(settings)
 engine = DialogueEngine(content, store, updates)
+agent = Agent(settings, content, store, updates, engine)
+gemini = GeminiService(settings)
+speech = SpeechService(settings)
+form_reader = FormReader(settings)
 web_dir = settings.base_dir / "web"
 
 SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,80}$")
@@ -154,6 +162,19 @@ class TurnRequest(BaseModel):
     action: dict[str, Any] | None = None
 
 
+class GeminiReplyRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+    reply: str = Field(min_length=1, max_length=3000)
+    prompt: str = Field(default="", max_length=1000)
+    lang: str = Field(default=DEFAULT_LANG, pattern="^[a-z]{2}$")
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)
+    lang: str = Field(default=DEFAULT_LANG, pattern="^[a-z]{2}$")
+    rate: float = Field(default=0.9, ge=0.6, le=1.2)
+
+
 # ------------------------------------------------------------------- health
 @app.get("/health")
 async def health() -> dict[str, Any]:
@@ -165,6 +186,13 @@ async def health() -> dict[str, Any]:
         "sessions": store.count(),
         "catalog": updates.status(DEFAULT_LANG),
         "ocr": bool(scanner._tesseract),
+        "natural_voice": speech.available,
+        "form_vision": form_reader.configured,
+        "agent": {
+            "configured": agent.configured,
+            "provider": agent.provider_name,
+            "model": agent.model,
+        },
         "feed_configured": settings.feed_configured,
     }
 
@@ -181,6 +209,24 @@ async def capabilities() -> dict[str, Any]:
         "version": settings.version,
         "browser_speech": True,
         "llm": status(settings.llm_configured),
+        "gemini": status(settings.gemini_configured),
+        "natural_voice": {
+            "configured": speech.available,
+            "engine": speech.engine,
+            "status": "ok" if speech.available else "not_configured",
+        },
+        "form_vision": {
+            "configured": form_reader.configured,
+            "model": settings.gemini_vision_model if form_reader.configured else "",
+            "status": "ok" if form_reader.configured else "key_not_set",
+        },
+        "agent": {
+            "configured": agent.configured,
+            "provider": agent.provider_name,
+            "model": agent.model,
+            "tools": len(TOOLS) if agent.configured else 0,
+            "status": "ok" if agent.configured else "not_configured",
+        },
         "sarvam_stt": status(settings.stt_configured),
         "sarvam_tts": status(settings.tts_configured),
         "ocr": {
@@ -239,14 +285,140 @@ async def turn(session_id: str, request: Request, payload: TurnRequest) -> dict[
     await limiter.check(_client_key(request, "turn"), settings.turn_limit_per_minute)
     session = _session_or_404(session_id)
     text = payload.text.strip()
-    result = engine.handle(
-        session,
-        text,
-        input_type=payload.input_type,
-        confidence=payload.confidence,
-        action=payload.action,
-    )
+    # UI actions, silence and empty turns stay on the deterministic path.  Real
+    # language goes to the agent; if the model is unreachable, the authored
+    # dialogue is still a complete fallback.
+    if payload.action or not text or not agent.configured:
+        result = engine.handle(
+            session,
+            text,
+            input_type=payload.input_type,
+            confidence=payload.confidence,
+            action=payload.action,
+        )
+    else:
+        try:
+            result = await agent.respond(session, text)
+        except AgentLLMError as exc:
+            logger.info("Agent unavailable; using scripted fallback: %s", exc)
+            result = engine.handle(
+                session,
+                text,
+                input_type=payload.input_type,
+                confidence=payload.confidence,
+            )
+        except Exception:
+            logger.exception("Agent turn failed; using scripted fallback")
+            result = engine.handle(
+                session,
+                text,
+                input_type=payload.input_type,
+                confidence=payload.confidence,
+            )
     return result.as_dict()
+
+
+@app.post("/api/sessions/{session_id}/keepalive")
+async def keepalive(session_id: str, request: Request) -> dict[str, Any]:
+    """Keep an open app's conversation alive without adding a conversation turn."""
+    _session_or_404(session_id)
+    return {"ok": True}
+
+
+@app.post("/api/voice/transcribe")
+async def transcribe_voice(
+    request: Request,
+    file: UploadFile = File(...),
+    lang: str = Form(DEFAULT_LANG),
+) -> dict[str, str]:
+    await limiter.check(_client_key(request, "voice"), settings.turn_limit_per_minute)
+    if not settings.gemini_configured:
+        raise HTTPException(status_code=503, detail="gemini_not_configured")
+    mime_type = (file.content_type or "").split(";", 1)[0].strip().lower()
+    if mime_type not in {
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg",
+        "audio/wav",
+        "audio/mpeg",
+        "audio/x-m4a",
+    }:
+        raise HTTPException(status_code=415, detail="unsupported_audio_type")
+    audio = await file.read(settings.max_upload_bytes + 1)
+    if not audio:
+        raise HTTPException(status_code=422, detail="empty_audio")
+    if len(audio) > settings.max_upload_bytes:
+        raise HTTPException(status_code=413, detail="audio_too_large")
+    try:
+        transcript = await asyncio.to_thread(gemini.transcribe, audio, mime_type, _lang(lang))
+    except GeminiError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return {"text": transcript}
+
+
+@app.post("/api/gemini/reply")
+async def gemini_reply(request: Request, payload: GeminiReplyRequest) -> dict[str, str]:
+    await limiter.check(_client_key(request, "gemini"), settings.turn_limit_per_minute)
+    if not settings.gemini_configured:
+        raise HTTPException(status_code=503, detail="gemini_not_configured")
+    try:
+        return await asyncio.to_thread(
+            gemini.simplify_reply,
+            payload.text,
+            payload.reply,
+            payload.prompt,
+            _lang(payload.lang),
+        )
+    except GeminiError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/tts")
+async def text_to_speech(request: Request, payload: TTSRequest) -> Response:
+    """Return a natural voice clip; the browser voice is the fallback."""
+    await limiter.check(_client_key(request, "tts"), settings.tts_limit_per_minute)
+    if not speech.available:
+        raise HTTPException(status_code=503, detail="tts_not_configured")
+    try:
+        audio, mime_type = await speech.synthesize(
+            payload.text, _lang(payload.lang), payload.rate
+        )
+    except SpeechError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return Response(
+        content=audio,
+        media_type=mime_type,
+        headers={"Cache-Control": "no-store", "Content-Length": str(len(audio))},
+    )
+
+
+@app.post("/api/tts/stream")
+async def text_to_speech_stream(request: Request, payload: TTSRequest) -> StreamingResponse:
+    """Stream MP3 chunks so the device can start speaking before audio is complete.
+
+    The buffered ``/api/tts`` route remains for browsers without Media Source
+    support; both routes share the same in-memory cache.
+    """
+    await limiter.check(_client_key(request, "tts"), settings.tts_limit_per_minute)
+    if not speech.available:
+        raise HTTPException(status_code=503, detail="tts_not_configured")
+
+    async def generate() -> Any:
+        try:
+            async for chunk in speech.synthesize_stream(
+                payload.text, _lang(payload.lang), payload.rate
+            ):
+                yield chunk
+        except Exception:
+            # Headers are already sent; the browser falls back to its own voice
+            # if the stream ends without playable audio.
+            logger.warning("TTS stream stopped before completion")
+
+    return StreamingResponse(
+        generate(),
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @app.post("/api/sessions/{session_id}/scan")
@@ -260,7 +432,53 @@ async def scan_upload(
     session = _session_or_404(session_id)
     data = await file.read(settings.max_upload_bytes + 1)
     verdict = scanner.check(data, source=source if source in {"camera", "gallery", "sample"} else "camera")
-    result = engine.scan_result(session, verdict)
+    if verdict.ok and form_reader.configured:
+        scheme_name = ""
+        expected: list[str] = []
+        if session.selected_scheme:
+            scheme = content.scheme(session.selected_scheme)
+            scheme_name = content.loc(scheme["name"], session.lang)
+            form = content.form(scheme["form_id"])
+            expected = [
+                content.loc(content.field(key)["label"], session.lang)
+                for key in form["fields"][:12]
+            ]
+        mime_type = (file.content_type or "image/jpeg").split(";", 1)[0].strip().lower()
+        if not mime_type.startswith("image/"):
+            mime_type = "image/jpeg"
+        try:
+            verdict.form = await asyncio.to_thread(
+                form_reader.analyze,
+                data,
+                mime_type,
+                session.lang,
+                scheme_name,
+                expected,
+            )
+        except FormReaderError as exc:
+            logger.info("Form vision unavailable: %s", exc)
+
+    result = None
+    if agent.configured and verdict.form and verdict.form.get("fields"):
+        try:
+            result = await agent.respond_to_scan(session, verdict.form)
+        except AgentLLMError as exc:
+            logger.info("Agent scan reply unavailable: %s", exc)
+        except Exception:
+            logger.exception("Agent scan reply failed")
+    if result is None:
+        # The deterministic path needs a scheme; infer one from the printed
+        # labels so a photo works even without the agent.
+        if (
+            verdict.ok
+            and verdict.form
+            and verdict.form.get("fields")
+            and not session.selected_scheme
+        ):
+            guessed = agent.guess_scheme(verdict.form)
+            if guessed:
+                engine.build_checklist(session, guessed)
+        result = engine.scan_result(session, verdict)
     return {"turn": result.as_dict(), "scan": verdict.as_dict()}
 
 

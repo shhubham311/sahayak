@@ -42,6 +42,7 @@ class Session:
     scan_checked: bool = False
     scan_used_ocr: bool = False
     scan_source: str | None = None
+    form_analysis: dict[str, Any] | None = None
     spell_mode: bool = False
     last_say: str = ""
     last_prompt: str = ""
@@ -54,6 +55,7 @@ class Session:
     created_at: datetime = field(default_factory=_now)
     updated_at: datetime = field(default_factory=_now)
     history: list[dict[str, str]] = field(default_factory=list)
+    chat_history: list[dict[str, str]] = field(default_factory=list)
 
     def touch(self) -> None:
         self.updated_at = _now()
@@ -84,6 +86,7 @@ class Session:
         self.scan_checked = False
         self.scan_used_ocr = False
         self.scan_source = None
+        self.form_analysis = None
         self.spell_mode = False
         self.last_say = ""
         self.last_prompt = ""
@@ -91,6 +94,7 @@ class Session:
         self.silence_count = 0
         self.failure_count = 0
         self.ended = False
+        self.chat_history = []
         self.demo = keep_demo and self.demo
         self.touch()
 

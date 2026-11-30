@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -27,6 +28,7 @@ def test_health_capabilities_and_security_headers(api_client):
     capabilities = capabilities_response.json()
     assert capabilities["browser_speech"] is True
     assert capabilities["llm"]["status"] == "key_not_set"
+    assert capabilities["gemini"]["status"] == "key_not_set"
     assert capabilities["sarvam_stt"]["status"] == "key_not_set"
     assert capabilities["sarvam_tts"]["status"] == "key_not_set"
     assert capabilities["catalog_feed"]["status"] == "not_configured"
@@ -75,6 +77,29 @@ def test_offline_payload_is_public_and_catalog_is_dated(api_client, content: Con
     assert refreshed["new_schemes"] == []
 
 
+def test_tts_stream_route_sends_mp3_chunks(api_client, monkeypatch: pytest.MonkeyPatch):
+    class StreamingSpeech:
+        available = True
+        engine = "edge"
+
+        async def synthesize(self, text, lang, rate=0.9):
+            raise AssertionError("streaming route must not use buffered synthesis")
+
+        async def synthesize_stream(self, text, lang, rate=0.9):
+            assert (text, lang, rate) == ("नमस्ते", "hi", 0.9)
+            yield b"first-"
+            yield b"second"
+
+    monkeypatch.setattr(main, "speech", StreamingSpeech())
+    response = api_client.post(
+        "/api/tts/stream", json={"text": "नमस्ते", "lang": "hi", "rate": 0.9}
+    )
+    assert response.status_code == 200
+    assert response.content == b"first-second"
+    assert response.headers["content-type"].startswith("audio/mpeg")
+    assert response.headers["Cache-Control"] == "no-store"
+
+
 def test_session_lifecycle_and_lookup_errors(api_client):
     created = api_client.post("/api/sessions", json={"lang": "hi", "demo": True})
     assert created.status_code == 201
@@ -102,6 +127,24 @@ def test_session_lifecycle_and_lookup_errors(api_client):
     assert api_client.delete(f"/api/sessions/{session_id}").json()["deleted"] is False
 
 
+def test_keepalive_touches_an_open_session_without_a_turn(api_client, store):
+    session_id = api_client.post("/api/sessions", json={"lang": "hi"}).json()["session_id"]
+    session = store.get(session_id)
+    assert session is not None
+    history_length = len(session.history)
+    almost_expired = datetime.now(timezone.utc) - timedelta(
+        seconds=main.settings.session_ttl_seconds - 30
+    )
+    session.updated_at = almost_expired
+
+    response = api_client.post(f"/api/sessions/{session_id}/keepalive")
+
+    assert response.status_code == 200
+    assert response.json() == {"ok": True}
+    assert session.updated_at > almost_expired
+    assert len(session.history) == history_length
+
+
 def test_turn_payload_is_validated(api_client):
     created = api_client.post("/api/sessions", json={}).json()
     session_id = created["session_id"]
@@ -114,6 +157,42 @@ def test_turn_payload_is_validated(api_client):
     assert api_client.post(
         f"/api/sessions/{session_id}/turn", json={"text": "x" * 1001}
     ).status_code == 422
+
+
+def test_gemini_voice_and_reply_routes_are_optional_and_bounded(api_client, monkeypatch):
+    monkeypatch.setattr(main, "settings", replace(main.settings, gemini_api_key="test-key"))
+
+    class FakeGemini:
+        def transcribe(self, audio, mime_type, lang):
+            assert audio == b"voice"
+            assert mime_type == "audio/webm"
+            assert lang == "hi"
+            return "मुझे मदद चाहिए"
+
+        def simplify_reply(self, text, reply, prompt, lang):
+            return {"say": "सरल जवाब", "speech": "सरल जवाब"}
+
+    monkeypatch.setattr(main, "gemini", FakeGemini())
+    transcript = api_client.post(
+        "/api/voice/transcribe",
+        files={"file": ("voice.webm", b"voice", "audio/webm")},
+        data={"lang": "hi"},
+    )
+    assert transcript.status_code == 200
+    assert transcript.json() == {"text": "मुझे मदद चाहिए"}
+
+    reply = api_client.post(
+        "/api/gemini/reply",
+        json={"text": "help", "reply": "canonical", "prompt": "next", "lang": "hi"},
+    )
+    assert reply.status_code == 200
+    assert reply.json() == {"say": "सरल जवाब", "speech": "सरल जवाब"}
+
+    unsupported = api_client.post(
+        "/api/voice/transcribe",
+        files={"file": ("voice.txt", b"voice", "text/plain")},
+    )
+    assert unsupported.status_code == 415
 
 
 def test_scan_upload_returns_verdict_without_raw_text(api_client, sample_form_bytes: bytes):

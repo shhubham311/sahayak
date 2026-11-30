@@ -773,9 +773,10 @@ class DialogueEngine:
         return None
 
     # -------------------------------------------------------------- checklist
-    def _start_checklist(self, session: Session, scheme_id: str) -> TurnResult:
+    def build_checklist(self, session: Session, scheme_id: str) -> dict[str, Any] | None:
+        """Select a scheme and prepare its document checklist (no wording)."""
         if scheme_id not in self.content.schemes:
-            return self._result(session, self._t(session, "apply_which"))
+            return None
         scheme = self.content.scheme(scheme_id)
         session.selected_scheme = scheme_id
         session.transition("CHECKLIST")
@@ -795,6 +796,12 @@ class DialogueEngine:
         session.scan_checked = False
         session.scan_used_ocr = False
         session.scan_source = None
+        session.form_analysis = None
+        return session.checklist
+
+    def _start_checklist(self, session: Session, scheme_id: str) -> TurnResult:
+        if self.build_checklist(session, scheme_id) is None:
+            return self._result(session, self._t(session, "apply_which"))
         say = _join(
             self._checklist_text(session),
             self._t(session, "scan_cta"),
@@ -840,6 +847,7 @@ class DialogueEngine:
                 prompt=self._t(session, "apply_which"),
                 options=self._scheme_options(session, include_apply=False),
             )
+        session.form_analysis = None
         session.transition("SCAN")
         return self._result(
             session,
@@ -890,6 +898,17 @@ class DialogueEngine:
                 input_override={"mode": "scan", "options": []},
             )
 
+        if verdict.form and verdict.form.get("fields"):
+            session.form_analysis = verdict.form
+            return self._start_fill(
+                session,
+                "scan",
+                ocr_used=True,
+                prefix=self._ocr_prefix(session, verdict.form),
+                overview=False,
+            )
+
+        session.form_analysis = None
         if not verdict.ocr_used:
             return self._start_fill(
                 session,
@@ -910,6 +929,7 @@ class DialogueEngine:
         *,
         ocr_used: bool | None = None,
         prefix: str | None = None,
+        overview: bool = True,
     ) -> TurnResult:
         if not session.selected_scheme:
             return self._result(session, self._t(session, "apply_which"))
@@ -941,8 +961,11 @@ class DialogueEngine:
             return self._review_result(session, prefix=leading)
         session.field_index = first
         question = self._field_question(session)
-        say = _join(leading, self._t(session, "form_overview", n=len(fields)), question)
-        return self._result(session, say, prompt=question)
+        parts = [leading]
+        if overview:
+            parts.append(self._t(session, "form_overview", n=len(fields)))
+        parts.append(question)
+        return self._result(session, _join(*parts), prompt=question)
 
     def _scan_prefix(self, session: Session, count: int) -> str:
         if session.scan_source == "guide":
@@ -952,6 +975,22 @@ class DialogueEngine:
         if session.scan_source == "scan":
             return _join(self._t(session, "scan_ok", n=count), self._t(session, "scan_guide_source"))
         return ""
+
+    def _ocr_prefix(self, session: Session, form: dict[str, Any]) -> str:
+        """Describe a photographed form without reading any written values."""
+        fields = [item for item in (form.get("fields") or []) if item.get("label")]
+        labels = [str(item.get("plain") or item.get("label")) for item in fields[:4]]
+        parts = [self._t(session, "form_read_ok", n=len(fields))]
+        summary = str(form.get("summary") or "").strip()
+        if summary and len(summary) <= 220:
+            parts.append(summary)
+        if labels:
+            parts.append(f"{self._t(session, 'form_read_fields')}: {', '.join(labels)}.")
+        filled = sum(1 for item in fields if item.get("filled"))
+        if filled:
+            parts.append(self._t(session, "form_read_filled", n=filled))
+        parts.append(self._t(session, "form_read_start"))
+        return _join(*parts)
 
     def _handle_fill(self, session: Session, text: str) -> TurnResult:
         field = self._current_field(session)
@@ -1263,6 +1302,7 @@ class DialogueEngine:
         input_override: dict[str, Any] | None = None,
         deleted: bool = False,
         ended: bool = False,
+        listen: bool = True,
     ) -> TurnResult:
         if prompt is None:
             prompt = session.last_prompt or self._current_prompt(session)
@@ -1274,6 +1314,7 @@ class DialogueEngine:
             "rate": session.speech_rate,
             "caption": say,
             "prompt": prompt,
+            "listen": listen,
             "progress": self._progress(session),
             "input": input_override if input_override is not None else self._input_for(session),
             "options": options if options is not None else self._options_for(session),
@@ -1309,6 +1350,277 @@ class DialogueEngine:
             deleted=deleted,
             ended=ended or session.ended,
         )
+
+    # --------------------------------------------------------- agent helpers
+    def compose(
+        self,
+        session: Session,
+        say: str,
+        speech: str | None = None,
+        *,
+        prompt: str | None = None,
+        options: list[dict[str, Any]] | None = None,
+        input_override: dict[str, Any] | None = None,
+        listen: bool = True,
+    ) -> TurnResult:
+        """Build a turn from agent-authored text without changing its facts."""
+        return self._result(
+            session,
+            say,
+            speech,
+            prompt=prompt,
+            options=options,
+            input_override=input_override,
+            listen=listen,
+        )
+
+    def resolve_scheme_name(self, text: str) -> str | None:
+        """Resolve an id, local name, or close phrase to a bundled scheme."""
+        raw = (text or "").strip()
+        if not raw:
+            return None
+        if raw in self.content.schemes:
+            return raw
+        normalized = normalize_text(raw)
+        if normalized in self.content.schemes:
+            return normalized
+        stop = {"card", "yojana", "yojna", "scheme", "plan", "the", "of", "for", "ka", "ki", "ke"}
+        tokens = {token for token in normalized.split() if len(token) > 2 and token not in stop}
+        best_id: str | None = None
+        best_score = 0
+        for scheme_id in self.content.scheme_order:
+            scheme = self.content.scheme(scheme_id)
+            names = [normalize_text(scheme_id), normalize_text(scheme_id.replace("_", " "))]
+            for lang in LANGS:
+                names.append(normalize_text(self.content.loc(scheme["name"], lang)))
+            for name in names:
+                if not name:
+                    continue
+                if name == normalized:
+                    return scheme_id
+                if len(name) >= 4 and name in normalized:
+                    return scheme_id
+                if len(normalized) >= 4 and normalized not in stop and normalized in name:
+                    return scheme_id
+                name_tokens = {
+                    token for token in name.split() if len(token) > 2 and token not in stop
+                }
+                score = len(tokens & name_tokens)
+                if score > best_score:
+                    best_id, best_score = scheme_id, score
+        return best_id if best_score >= 1 else None
+
+    def ensure_form(
+        self,
+        session: Session,
+        scheme_id: str,
+        *,
+        source: str = "agent",
+        ocr_used: bool | None = None,
+    ) -> dict[str, Any] | None:
+        """Open a scheme's form without discarding answers to the same form."""
+        if scheme_id not in self.content.schemes:
+            return None
+        scheme = self.content.scheme(scheme_id)
+        form = self.content.form(scheme["form_id"])
+        fields = list(form["fields"])
+        same = (
+            session.selected_scheme == scheme_id
+            and session.form_id == scheme["form_id"]
+            and session.form_fields == fields
+        )
+        session.selected_scheme = scheme_id
+        session.form_id = scheme["form_id"]
+        session.form_fields = fields
+        if not same:
+            session.answers = {}
+            for form_field, profile_field in (
+                ("age", "age"),
+                ("gender", "gender"),
+                ("income", "income"),
+                ("family_size", "family_size"),
+            ):
+                if form_field in fields and session.profile.get(profile_field) is not None:
+                    session.answers[form_field] = str(session.profile[profile_field])
+        session.field_index = self._first_unanswered(session)
+        session.field_failures = 0
+        session.spell_mode = False
+        session.scan_checked = True
+        session.scan_source = source
+        if ocr_used is not None:
+            session.scan_used_ocr = bool(ocr_used)
+        session.transition("FILL")
+        return self.form_state(session)
+
+    def ensure_generic_form(self, session: Session, *, source: str = "scan") -> dict[str, Any]:
+        """Open the generic form when the scheme cannot be identified."""
+        fields = list(self.content.form("generic")["fields"])
+        same = session.form_id == "generic" and session.form_fields == fields
+        session.selected_scheme = None
+        session.checklist = None
+        session.form_id = "generic"
+        session.form_fields = fields
+        if not same:
+            session.answers = {}
+            for form_field, profile_field in (
+                ("age", "age"),
+                ("gender", "gender"),
+                ("income", "income"),
+                ("family_size", "family_size"),
+            ):
+                if form_field in fields and session.profile.get(profile_field) is not None:
+                    session.answers[form_field] = str(session.profile[profile_field])
+        session.field_index = self._first_unanswered(session)
+        session.field_failures = 0
+        session.spell_mode = False
+        session.scan_checked = True
+        session.scan_source = source
+        session.scan_used_ocr = True
+        session.transition("FILL")
+        return self.form_state(session)
+
+    def form_state(self, session: Session) -> dict[str, Any]:
+        """A compact, masked view of the form for agent tools and the UI."""
+        if not session.form_fields:
+            return {"has_form": False}
+        current = self._current_field(session) if session.state == "FILL" else None
+        fields: list[dict[str, Any]] = []
+        for key in session.form_fields:
+            field = self.content.field(key)
+            filled = key in session.answers
+            fields.append(
+                {
+                    "key": key,
+                    "label": self.content.loc(field["label"], session.lang),
+                    "question": self.content.loc(field["question"], session.lang),
+                    "explain": self.content.loc(field["explain"], session.lang),
+                    "type": field["type"],
+                    "sensitive": bool(field.get("sensitive")),
+                    "filled": filled,
+                    "value": (
+                        self._display_answer(field, session.answers[key], session.lang)
+                        if filled
+                        else ""
+                    ),
+                    "example": "" if filled else self._field_example(field),
+                }
+            )
+        scheme_name = ""
+        if session.selected_scheme:
+            scheme_name = self.content.loc(
+                self.content.scheme(session.selected_scheme)["name"], session.lang
+            )
+        return {
+            "has_form": True,
+            "scheme_id": session.selected_scheme,
+            "scheme_name": scheme_name,
+            "form_id": session.form_id,
+            "total": len(fields),
+            "filled": sum(1 for item in fields if item["filled"]),
+            "remaining": sum(1 for item in fields if not item["filled"]),
+            "current": (
+                {
+                    "key": current["key"],
+                    "label": self.content.loc(current["label"], session.lang),
+                    "question": self.content.loc(current["question"], session.lang),
+                    "explain": self.content.loc(current["explain"], session.lang),
+                    "type": current["type"],
+                    "sensitive": bool(current.get("sensitive")),
+                    "example": self._field_example(current),
+                }
+                if current
+                else None
+            ),
+            "fields": fields,
+        }
+
+    def save_form_answer(self, session: Session, key: str, value: str) -> dict[str, Any]:
+        """Parse and save one answer, returning only masked values."""
+        key = (key or "").strip()
+        if not key:
+            return {"ok": False, "error": "field_required"}
+        if key not in session.form_fields:
+            resolved = self._match_form_field(session, key)
+            if resolved is None:
+                return {
+                    "ok": False,
+                    "error": "unknown_field",
+                    "fields": [
+                        self.content.loc(self.content.field(item)["label"], session.lang)
+                        for item in session.form_fields
+                    ],
+                }
+            key = resolved
+        field = self.content.field(key)
+        parsed, _display, _speech, error_key, error_params = self._parse_field_value(
+            session, field, value or ""
+        )
+        if parsed is None:
+            return {
+                "ok": False,
+                "key": key,
+                "error": self._t(
+                    session, error_key or "field_invalid_generic", **error_params
+                ),
+                "question": self.content.loc(field["question"], session.lang),
+                "example": self._field_example(field),
+            }
+        session.answers[key] = parsed
+        session.field_failures = 0
+        session.spell_mode = False
+        session.field_index = self._first_unanswered(session)
+        remaining = sum(1 for item in session.form_fields if item not in session.answers)
+        current = self._current_field(session) if remaining else None
+        return {
+            "ok": True,
+            "key": key,
+            "label": self.content.loc(field["label"], session.lang),
+            "saved": self._display_answer(field, parsed, session.lang),
+            "sensitive": bool(field.get("sensitive")),
+            "remaining": remaining,
+            "done": remaining == 0,
+            "next": (
+                {
+                    "key": current["key"],
+                    "label": self.content.loc(current["label"], session.lang),
+                    "question": self.content.loc(current["question"], session.lang),
+                    "example": self._field_example(current),
+                }
+                if current
+                else None
+            ),
+        }
+
+    def _match_form_field(self, session: Session, text: str) -> str | None:
+        normalized = normalize_text(text)
+        if not normalized:
+            return None
+        for key in session.form_fields:
+            if normalize_text(key) == normalized:
+                return key
+            field = self.content.field(key)
+            for lang in LANGS:
+                label = normalize_text(self.content.loc(field["label"], lang))
+                if label and label == normalized:
+                    return key
+        for key in session.form_fields:
+            field = self.content.field(key)
+            for lang in LANGS:
+                label = normalize_text(self.content.loc(field["label"], lang))
+                if label and (label in normalized or normalized in label):
+                    return key
+        return None
+
+    def review_form(self, session: Session) -> dict[str, Any]:
+        if not session.form_fields:
+            return {"ok": False, "error": "no_form"}
+        session.transition("REVIEW")
+        return {
+            "ok": True,
+            "total": len(session.form_fields),
+            "entries": self._review_entries(session),
+            "notice": self._t(session, "review_submit"),
+        }
 
     def _current_prompt(self, session: Session) -> str:
         if session.state == "PROFILE":
@@ -1599,9 +1911,32 @@ class DialogueEngine:
                     "sensitive": bool(field.get("sensitive")),
                 }
             )
+        ocr = None
+        if session.form_analysis:
+            analysis = session.form_analysis
+            ocr = {
+                "title": analysis.get("title", ""),
+                "summary": analysis.get("summary", ""),
+                "notes": analysis.get("notes", ""),
+                "fields": [
+                    {
+                        "label": item.get("plain") or item.get("label", ""),
+                        "original": item.get("label", ""),
+                        "filled": bool(item.get("filled")),
+                        "required": bool(item.get("required")),
+                    }
+                    for item in (analysis.get("fields") or [])[:12]
+                    if item.get("label")
+                ],
+            }
+        title = (
+            self._t(session, "form_title", name=scheme_name)
+            if scheme_name
+            else self._t(session, "form_guide_title")
+        )
         return {
             "id": session.form_id,
-            "title": self._t(session, "form_title", name=scheme_name),
+            "title": title,
             "total": len(session.form_fields),
             "index": min(session.field_index + 1, len(session.form_fields)),
             "remaining": sum(1 for key in session.form_fields if key not in session.answers),
@@ -1618,6 +1953,7 @@ class DialogueEngine:
             else None,
             "saved": saved,
             "source": session.scan_source,
+            "ocr": ocr,
         }
 
     def _review_entries(self, session: Session) -> list[dict[str, Any]]:

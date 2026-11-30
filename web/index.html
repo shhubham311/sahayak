@@ -31,7 +31,7 @@
           <option value="ta">தமிழ்</option>
           <option value="te">తెలుగు</option>
         </select>
-        <button id="speedBtn" class="chip small" type="button" title="Voice speed">0.85×</button>
+        <button id="speedBtn" class="chip small" type="button" title="Sound on/off" aria-label="Sound on/off">🔊</button>
         <button id="catalogBtn" class="chip small" type="button" data-i18n="ask_updates">नई योजनाएँ</button>
       </div>
     </header>
@@ -41,7 +41,7 @@
     <main>
       <section class="card speak-card" aria-labelledby="caption">
         <div class="meta-row">
-          <span id="stateBadge" class="badge">GREET</span>
+          <span id="stateBadge" class="badge hidden">GREET</span>
           <span id="demoBadge" class="badge demo hidden" data-i18n="demo_badge">डेमो</span>
           <span id="progress" class="badge progress hidden"></span>
         </div>
@@ -54,6 +54,28 @@
           <span class="mic-icon" aria-hidden="true">🎤</span>
           <span id="micText" data-i18n="tap_to_talk">बोलने के लिए दबाएँ</span>
         </button>
+        <div class="camera-row">
+          <button id="scanOpenBtn" class="button camera-button" type="button">
+            <span class="camera-icon" aria-hidden="true">📷</span>
+            <span data-i18n="scan_open">Form photo</span>
+          </button>
+        </div>
+        <p class="hint camera-hint" data-i18n="scan_anytime_hint">You can photograph any form at any time.</p>
+        <div class="voice-choice">
+          <label class="switch">
+            <input id="naturalVoice" type="checkbox" checked>
+            <span data-i18n="natural_voice">Natural voice</span>
+          </label>
+          <label class="switch">
+            <input id="handsFree" type="checkbox" checked>
+            <span data-i18n="hands_free">Hands-free</span>
+          </label>
+          <span id="voiceStatus" class="voice-status" aria-live="polite">
+            <span class="voice-dot" aria-hidden="true"></span>
+            <span id="voiceStatusText" data-i18n="voice_ready">Ready</span>
+          </span>
+        </div>
+        <p id="voiceHint" class="hint voice-hint" aria-live="polite"></p>
         <div id="draft" class="draft" aria-live="polite"></div>
         <div class="command-row" aria-label="Quick commands">
           <button class="chip" type="button" data-say="dobara bolo" data-i18n="listen_again">दोबारा बोलो</button>
@@ -76,7 +98,7 @@
       </section>
 
       <section id="optionsPanel" class="card hidden">
-        <h2 class="section-title" data-i18n="your_answer">आपका जवाब</h2>
+        <h2 class="section-title" data-i18n="suggestions_heading">You can also say</h2>
         <div id="options" class="option-grid"></div>
       </section>
 
@@ -91,8 +113,12 @@
       </section>
 
       <section id="scanPanel" class="card hidden">
-        <h2 class="section-title" data-i18n="scan_prompt">फॉर्म की फोटो लें</h2>
+        <div class="panel-head">
+          <h2 class="section-title" data-i18n="scan_prompt">फॉर्म की फोटो लें</h2>
+          <button id="scanCloseBtn" class="chip small" type="button" aria-label="Close" data-i18n="scan_close">बंद करें</button>
+        </div>
         <p class="hint" data-i18n="camera_tip">पूरा फॉर्म फ्रेम में रखिए।</p>
+        <p class="hint" data-i18n="camera_privacy">फ़ॉर्म का फ़ोटो सिर्फ़ पढ़ने के लिए जेमिनी के पास भेजा जाता है।</p>
         <video id="cameraPreview" playsinline muted autoplay></video>
         <canvas id="cameraCanvas" class="hidden"></canvas>
         <div class="button-row wrap">
@@ -108,6 +134,11 @@
       <section id="formPanel" class="card hidden">
         <h2 id="formTitle" class="section-title"></h2>
         <p id="formExplain" class="hint"></p>
+        <div id="ocrPanel" class="ocr-panel hidden">
+          <h3 class="ocr-heading" data-i18n="ocr_title">फॉर्म पर मैंने यह पढ़ा</h3>
+          <p id="ocrSummary" class="hint"></p>
+          <div id="ocrFields" class="ocr-list"></div>
+        </div>
         <div id="formSaved" class="saved-list"></div>
       </section>
 

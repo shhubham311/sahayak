@@ -24,6 +24,10 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_TIMEOUT_SECONDS: ${GEMINI_TIMEOUT_SECONDS:-20}
+      GEMINI_REPLY_TIMEOUT_SECONDS: ${GEMINI_REPLY_TIMEOUT_SECONDS:-8}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       SARVAM_BASE_URL: ${SARVAM_BASE_URL:-https://api.sarvam.ai}
       SCHEME_FEED_URL: ${SCHEME_FEED_URL:-}

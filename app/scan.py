@@ -39,6 +39,7 @@ class ScanVerdict:
     ocr_languages: list[str] | None = None
     ocr_lines: int = 0
     detail: dict[str, Any] | None = None
+    form: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -49,6 +50,7 @@ class ScanVerdict:
             "ocr_languages": self.ocr_languages or [],
             "ocr_lines": self.ocr_lines,
             "detail": self.detail or {},
+            "form": self.form,
         }
 
 

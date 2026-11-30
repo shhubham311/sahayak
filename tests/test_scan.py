@@ -42,7 +42,8 @@ def test_sample_form_is_accepted_without_leaking_ocr_text(scanner: ScanService, 
     assert verdict.issue is None
     assert verdict.ocr_lines == 3  # monkeypatched, never runs Tesseract
     payload = verdict.as_dict()
-    assert set(payload) == {"ok", "issue", "message_key", "ocr_used", "ocr_languages", "ocr_lines", "detail"}
+    assert set(payload) == {"ok", "issue", "message_key", "ocr_used", "ocr_languages", "ocr_lines", "detail", "form"}
+    assert payload["form"] is None
     assert "text" not in payload
     assert all("aadhaar" not in str(value).lower() for value in payload.values())
 
@@ -131,4 +132,5 @@ def test_issue_keys_match_translation_keys():
         "ocr_languages": [],
         "ocr_lines": 0,
         "detail": {},
+        "form": None,
     }

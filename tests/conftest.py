@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 import pytest
 
+from app.agent import Agent
 from app.config import Settings
 from app.content import Content
 from app.dialogue import DialogueEngine, TurnResult
@@ -21,7 +22,7 @@ SAMPLE_FORM = ROOT / "web" / "sample-form.png"
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings()
+    return Settings(gemini_api_key="")
 
 
 @pytest.fixture
@@ -153,7 +154,36 @@ def api_client(
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "updates", updates)
     monkeypatch.setattr(main, "scanner", scanner)
-    monkeypatch.setattr(main, "engine", DialogueEngine(content, store, updates))
+    engine = DialogueEngine(content, store, updates)
+    monkeypatch.setattr(main, "engine", engine)
+    # Tests must stay offline: a real agent would try Ollama or Gemini.
+    monkeypatch.setattr(
+        main,
+        "agent",
+        Agent(
+            Settings(gemini_api_key="", agent_enabled=False),
+            content,
+            store,
+            updates,
+            engine,
+        ),
+    )
+
+    class OfflineSpeech:
+        available = False
+        engine = "browser"
+
+        async def synthesize(self, text, lang, rate=0.9):
+            raise AssertionError("network TTS must not run in tests")
+
+    class OfflineFormReader:
+        configured = False
+
+        def analyze(self, *args, **kwargs):
+            raise AssertionError("vision must not run in tests")
+
+    monkeypatch.setattr(main, "speech", OfflineSpeech())
+    monkeypatch.setattr(main, "form_reader", OfflineFormReader())
     main.limiter._hits.clear()
     with TestClient(main.app) as client:
         yield client

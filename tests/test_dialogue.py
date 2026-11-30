@@ -116,6 +116,22 @@ def test_profile_failures_are_recoverable(engine: DialogueEngine, store: Session
     assert content.t("hi", "back_done") in back.say
 
 
+def test_repeat_action_resumes_pending_question_without_moving_flow(
+    engine: DialogueEngine, demo_session: Session
+):
+    pending = demo_session.last_say
+    state = demo_session.state
+    explain_index = demo_session.explain_index
+    field_index = demo_session.field_index
+
+    repeat = engine.handle(demo_session, "", action={"type": "repeat"})
+
+    assert repeat.say == pending
+    assert repeat.state == state
+    assert demo_session.explain_index == explain_index
+    assert demo_session.field_index == field_index
+
+
 def test_repeat_slower_meaning_back_and_stop_commands(engine: DialogueEngine, demo_session: Session):
     repeat = engine.handle(demo_session, "dobara bolo")
     assert repeat.say == demo_session.last_say
