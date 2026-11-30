@@ -6,6 +6,7 @@ services:
       - "3000:3000"
     restart: unless-stopped
     environment:
+      PORT: ${PORT:-3000}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       HTTPS_ENABLED: ${HTTPS_ENABLED:-false}
       TLS_CERT_FILE: ${TLS_CERT_FILE:-}

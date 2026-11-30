@@ -68,6 +68,8 @@ class Settings:
     app_name: str = "Sahayak"
     version: str = "0.1.0"
     base_dir: Path = field(default_factory=lambda: Path(__file__).resolve().parent.parent)
+    # Hosting platforms such as Render inject PORT; local Docker defaults to 3000.
+    port: int = _int("PORT", 3000)
 
     # Sessions are memory-only.  Scaling beyond one process needs a shared
     # store; the Docker image intentionally runs a single uvicorn worker.

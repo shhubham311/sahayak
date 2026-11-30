@@ -22,7 +22,7 @@ Many changes and updates are planned for the full product:
 
 The prototype keeps all facts and rules in reviewed JSON and deterministic Python, so new schemes and features can be added without retraining the agent.
 
-**Live demo (HTTPS):** https://cursor-resistance-meet-daily.trycloudflare.com
+**Temporary live demo (HTTPS):** https://cursor-resistance-meet-daily.trycloudflare.com — see [Deploy to Render](#deploy-to-render) for a permanent URL.
 
 ---
 
@@ -46,6 +46,19 @@ docker compose up --build
 ```
 
 Open **http://localhost:3000**. The container includes Tesseract, but the app works without it (it falls back to the reviewed form guide).
+
+### Deploy to Render
+
+The repository includes a `render.yaml` Blueprint, so Render can build the same Dockerfile and give the app a permanent HTTPS URL (needed for microphone and camera access).
+
+1. Sign in at [render.com](https://render.com/) and choose **New + → Blueprint**.
+2. Connect the public GitHub repo `shhubham311/sahayak`.
+3. Select the detected `render.yaml` and create the **sahayak** web service.
+4. Leave all secrets unset. The app starts with `key_not_set` and uses the authored dialogue engine, browser/Edge voice and local rules.
+5. Optional: add `GEMINI_API_KEY` in the Render dashboard to enable the tool-using agent, Gemini Vision image understanding and Gemini TTS fallback.
+6. Open the Render URL and check `/health`. Auto-deploy is enabled, so future pushes to `main` redeploy automatically.
+
+Render injects `PORT`; the app reads it (`3000` locally) and binds to `0.0.0.0`. On the free plan the service may sleep after inactivity, so the first request after a pause can take a few seconds.
 
 ### Chrome blocks the microphone — use HTTPS
 
@@ -212,6 +225,7 @@ Copy `.env.example` to `.env` or pass variables to Docker Compose. **Everything 
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `PORT` | `3000` | HTTP listen port; platform hosts such as Render inject their own value |
 | `SESSION_TTL_SECONDS` | `1800` | In-memory session expiry |
 | `MAX_SESSIONS` | `3000` | LRU cap |
 | `MAX_UPLOAD_BYTES` | `6291456` | Photo size cap |
@@ -270,7 +284,7 @@ If GitHub CLI is unavailable, create the repository on github.com and use the pr
 ## Submission pack
 
 - **Code:** public GitHub repo `shhubham311/sahayak`; start with `docker compose up --build` and open `http://localhost:3000`.
-- **Live demo:** https://cursor-resistance-meet-daily.trycloudflare.com (HTTPS tunnel to this machine; mic and camera work).
+- **Temporary live demo:** https://cursor-resistance-meet-daily.trycloudflare.com (HTTPS tunnel to this machine; mic and camera work). For a permanent URL, deploy with `render.yaml` as described above.
 - **Demo video:** `submission/sahayak-demo.mp4` — 1:08 narrated recording with YouTube title, description and script in `submission/demo-video-script.md`.
 - **Pitch deck:** `submission/pitch-deck.pdf` — text-first 6-slide deck; source in `submission/pitch-deck.md`.
 - **Full submission notes:** `submission/README.md`.

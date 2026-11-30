@@ -1,0 +1,27 @@
+# Render Blueprint for Sahayak.
+# Render injects PORT automatically; the app reads it and listens on 0.0.0.0.
+# No API key is required. Add GEMINI_API_KEY in the Render dashboard later to
+# enable the tool-using agent, Gemini Vision image understanding and Gemini TTS.
+
+services:
+  - type: web
+    name: sahayak
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: HTTPS_ENABLED
+        value: "false"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: OCR_ENABLED
+        value: "true"
+      - key: OCR_LANGUAGES
+        value: eng+hin
+      - key: VISION_ENABLED
+        value: "true"

@@ -45,6 +45,8 @@ The deck is text-first: problem/solution, target users and numbers, dependencies
 
 This is a free Cloudflare quick tunnel to the app running on this machine at `localhost:3000`. It provides HTTPS, so microphone and camera permissions work on a phone. It stays alive while this machine and the tunnel process remain running; a quick-tunnel URL changes if the tunnel is restarted.
 
+For a permanent public URL, the repo includes `render.yaml`. On Render, choose **New + → Blueprint**, connect `shhubham311/sahayak`, and deploy the `sahayak` web service. No keys are required; add `GEMINI_API_KEY` in the Render dashboard later to enable Gemini agent/Vision features. Render provides HTTPS and injects `PORT`, which the app now reads. Replace the temporary link above with the Render URL once deployed.
+
 Fallback live link (ngrok): not currently running.
 
 ## Checks
