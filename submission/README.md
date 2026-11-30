@@ -24,7 +24,7 @@ Verified locally from a copy with **no `.env` and no key environment variables**
 
 ## 2 · Demo video
 
-- File: `sahayak-demo.mp4` (1:08)
+- File: `sahayak-demo.mp4` (1:14)
 - Upload notes, title, description and narration script: `demo-video-script.md`
 - Screenshots used for the video: `demo-shots/`
 - Regeneration scripts: `record_demo.py`, `build_demo_video.py`
@@ -37,7 +37,7 @@ The MP4 is ready to upload as Public or Unlisted. I could not upload it to YouTu
 - Text source: `pitch-deck.md`
 - Generator: `build_pitch_deck.py`
 
-The deck is text-first: problem/solution, target users and numbers, dependencies and fallbacks, and launch plan.
+The deck is a clean 9-page PDF: problem/solution, target users and numbers, Gemini-only dependencies and fallbacks, launch plan, plus three product-tour pages with real app screenshots.
 
 ## 4 · Live link
 

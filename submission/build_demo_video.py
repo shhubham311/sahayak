@@ -23,18 +23,18 @@ FONT_BOLD = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 FONT_REG = "/System/Library/Fonts/Supplemental/Arial.ttf"
 
 SCENES = [
-    ("title", "Sahayak", "A voice-first guide to government schemes\nWorking prototype · no secret keys required"),
-    ("01-home", "Home screen", "One big mic, a camera button, and six Indian languages. No key is needed to start."),
+    ("title", "Sahayak", "A voice-first guide to government schemes\nSix Indian languages · no secret key required"),
+    ("01-home", "Home screen", "One big mic, an always-available camera button, and six Indian languages. The app starts with no key."),
     ("02-hindi", "Language follows the user", "The user speaks Hindi; the whole interface shifts to Hindi and stays there."),
-    ("03-wake", "Persistent wake mode", "Hands-free listens for the wake word, Sahayak, even after a pause."),
-    ("04-listening", "Wake starts the turn", "Sahayak plus a question starts the turn. The wake word itself is not sent to the backend."),
-    ("05-agent-reply", " Natural agent reply", "A tool-using agent answers in natural speech, but every scheme fact comes from reviewed local rules."),
+    ("03-wake", "Opt-in wake mode", "Hands-free is off by default. Switch it on only when you want the phone to call Sahayak."),
+    ("04-listening", "Wake starts the turn", "Sahayak plus a question starts the turn. A bare wake word only repeats the pending question."),
+    ("05-agent-reply", "Gemini agent, local rules", "Gemini is the only model provider. Every scheme fact still comes from reviewed local rules."),
     ("06-schemes", "One scheme at a time", "Ask for schemes and the assistant explains one at a time, with a short document checklist."),
-    ("07-form-scan", "Form photo", "The camera is always available. A form photo is read for field labels only; written numbers are never returned."),
-    ("08-form-question", "Plain-language form", "Sahayak opens the right form and asks the first question in plain language."),
-    ("09-voice-fill", "Voice fill", "Answers are spoken one field at a time, and the session remembers earlier answers."),
-    ("10-wake-resume", "Resume after pause", "If the user pauses, saying Sahayak again replays the pending question and continues from the same place."),
-    ("end", "Built to be tested", "Public code on GitHub · Docker Compose starts it on port 3000 · Thank you"),
+    ("07-form-scan", "Gemini Vision, read-only", "A photographed form is read for printed labels only; written Aadhaar or account numbers are never returned."),
+    ("08-form-question", "Plain-language form guide", "The photographed form is authoritative. Sahayak explains each line while the user writes on paper."),
+    ("09-voice-fill", "Voice fill for authored forms", "Authored forms are guided one field at a time, and the session remembers earlier answers."),
+    ("10-wake-resume", "Resume after pause", "Saying Sahayak after a pause repeats only the pending prompt, not the whole previous answer."),
+    ("end", "Live and public", "Live: sahayak-pdme.onrender.com · Code: github.com/shhubham311/sahayak · Thank you"),
 ]
 
 

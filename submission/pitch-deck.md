@@ -10,6 +10,8 @@
 
 **Why voice.** The interface has one big mic, an opt-in wake word ("Sahayak" in any supported language), and no fixed question script. A paused conversation resumes from the same question until the app is closed. Hands-free stays off by default so an idle screen cannot speak on its own.
 
+**Live demo.** https://sahayak-pdme.onrender.com — permanent HTTPS deployment created from the included Render Blueprint. Brave users should turn Shields off for this site and allow microphone/camera; Chrome works with default settings.
+
 ## 2. Who it is for, and how many
 
 **Primary users.** Rural and semi-urban adults with limited reading confidence; women applying for their first scheme; daily-wage workers, farmers, elderly people and first-generation smartphone users. They may speak Hindi or a regional language and may not type.

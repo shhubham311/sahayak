@@ -154,14 +154,20 @@ async def main() -> None:
         await asyncio.sleep(1)
         await shot("08-form-question")
 
-        await js("(() => { const i=document.getElementById('textInput'); i.value='सुनिता देवी'; document.getElementById('sendBtn').click(); return true; })()")
-        await asyncio.sleep(3)
-        await wait_for("!document.getElementById('voiceStatusText').textContent.includes('Thinking')", 25)
+        # Show the answer before sending so this frame is visibly different
+        # from the wake-resume frame below.
+        await js("(() => { const i=document.getElementById('textInput'); i.value='सुनिता देवी'; i.focus(); return true; })()")
+        await asyncio.sleep(0.5)
         await shot("09-voice-fill")
 
+        await js("document.getElementById('sendBtn').click(); true")
+        await wait_for("!document.getElementById('voiceStatusText').textContent.includes('Thinking')", 25)
         await wait_for("!document.getElementById('voiceStatusText').textContent.includes('Speaking')", 12)
+        # Wait for the hands-free pause: only a wake-mode utterance can resume
+        # the pending question instead of being sent as its answer.
+        await wait_for("document.getElementById('micText').textContent.includes('सहायक') || document.getElementById('micText').textContent.includes('Sahayak')", 12)
         await js("window.__fakeRec.emit('सहायक', true); true")
-        await asyncio.sleep(0.7)
+        await wait_for("document.getElementById('voiceStatusText').textContent.includes('बोल') || document.getElementById('voiceStatusText').textContent.includes('Speaking')", 5)
         await shot("10-wake-resume")
 
         print("caption:", await js("document.getElementById('caption').textContent"), flush=True)

@@ -11,15 +11,31 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     HRFlowable,
+    Image,
     PageBreak,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
+    Table,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "submission" / "pitch-deck.md"
 OUTPUT = ROOT / "submission" / "pitch-deck.pdf"
+SHOTS = ROOT / "submission" / "demo-shots"
+
+TOUR = [
+    ("01-home.png", "Home: one mic, camera, six languages."),
+    ("02-hindi.png", "Spoken language changes the whole UI."),
+    ("03-wake.png", "Opt-in hands-free waits for the wake word."),
+    ("04-listening.png", "Wake plus a question starts a real turn."),
+    ("05-agent-reply.png", "Gemini agent replies from local rules."),
+    ("06-schemes.png", "Matched schemes are explained one at a time."),
+    ("07-form-scan.png", "Gemini Vision reads printed labels only."),
+    ("08-form-question.png", "Photo guide explains each line read-only."),
+    ("09-voice-fill.png", "Authored forms guide one field at a time."),
+    ("10-wake-resume.png", "Wake word resumes only the pending prompt."),
+]
 
 INK = colors.HexColor("#17324D")
 ACCENT = colors.HexColor("#E4572E")
@@ -87,6 +103,15 @@ def styles():
         spaceAfter=5,
     ))
     base.add(ParagraphStyle(
+        "DeckCaption",
+        parent=base["Normal"],
+        fontName="Helvetica",
+        fontSize=8.5,
+        leading=11,
+        textColor=MUTED,
+        spaceBefore=2,
+    ))
+    base.add(ParagraphStyle(
         "DeckFooter",
         parent=base["Normal"],
         fontName="Helvetica",
@@ -129,9 +154,45 @@ def build() -> None:
                 story.append(Spacer(1, 2))
         story.append(Spacer(1, 8))
         story.append(Paragraph(
-            "Public code: github.com/shhubham311/sahayak  ·  Voice-first prototype  ·  No secrets required to start",
+            "Live: sahayak-pdme.onrender.com  ·  Code: github.com/shhubham311/sahayak  ·  Voice-first prototype",
             style["DeckFooter"],
         ))
+
+    # Real screenshots, two per page, keep the pitch grounded in the built app.
+    for page, start in enumerate((0, 4, 8), start=1):
+        story.append(PageBreak())
+        story.append(Paragraph(
+            f"SAHAYAK  /  PRODUCT TOUR  /  {page:02d}", style["DeckKicker"]
+        ))
+        story.append(Paragraph("Product tour", style["DeckHeading"]))
+        story.append(HRFlowable(width="100%", thickness=1.2, color=ACCENT, spaceBefore=2, spaceAfter=10))
+        batch = TOUR[start:start + 4]
+        for row_start in range(0, len(batch), 2):
+            pair = batch[row_start:row_start + 2]
+            images: list = []
+            captions: list = []
+            for name, caption in pair:
+                images.append(Image(str(SHOTS / name), width=82 * mm, height=52.5 * mm))
+                captions.append(Paragraph(caption, style["DeckCaption"]))
+            if len(pair) == 1:
+                images.append(Spacer(1, 1))
+                captions.append(Spacer(1, 1))
+            story.append(Table(
+                [[images[0], Spacer(1, 1), images[1]]],
+                colWidths=[82 * mm, 6 * mm, 82 * mm],
+                hAlign="CENTER",
+            ))
+            story.append(Table(
+                [[captions[0], Spacer(1, 1), captions[1]]],
+                colWidths=[82 * mm, 6 * mm, 82 * mm],
+                hAlign="CENTER",
+            ))
+            story.append(Spacer(1, 12))
+        story.append(Paragraph(
+            "Screenshots captured from the running app. Live: sahayak-pdme.onrender.com",
+            style["DeckFooter"],
+        ))
+
     doc.build(story)
     print(OUTPUT)
 
